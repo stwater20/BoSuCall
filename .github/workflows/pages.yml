@@ -29,6 +29,8 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 22
+      - name: Sync government open data (165 涉詐網站、闢謠)
+        run: node scripts/fetch-gov.mjs
       - name: Build community reports from verified issues
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}

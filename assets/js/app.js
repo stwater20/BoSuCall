@@ -1,9 +1,16 @@
 // BoSuCall — 單頁應用（hash routing，可直接部署在 GitHub Pages）
 import { parseNumber, toKey, sanitize } from './numbering.js';
 import { analyze, CATEGORIES } from './engine.js';
-import { analyzeText, analyzeUrl } from './scan.js';
+import { analyzeText, analyzeUrl, setGovDomains } from './scan.js';
 
 const REPO = 'stwater20/BoSuCall';
+// 引流：所有連到 sectools.tw 的連結都帶 UTM，方便在對方網站分析成效
+const SECTOOLS = 'https://sectools.tw/';
+const st = (campaign, content = '') => `${SECTOOLS}?utm_source=bosucall&utm_medium=referral&utm_campaign=${campaign}${content ? '&utm_content=' + content : ''}`;
+function sectoolsCta(campaign, title, text) {
+  return `<a class="cta-st" href="${st(campaign)}" target="_blank" rel="noopener">
+    <span class="cta-ico">🧰</span><span class="cta-txt"><b>${title}</b><small>${text}</small></span><span class="cta-go">sectools.tw →</span></a>`;
+}
 const $ = (s, el = document) => el.querySelector(s);
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const view = $('#view');
@@ -13,12 +20,14 @@ const store = {
   get(k, d) { try { return JSON.parse(localStorage.getItem('bsc:' + k)) ?? d; } catch { return d; } },
   set(k, v) { localStorage.setItem('bsc:' + k, JSON.stringify(v)); },
 };
-const db = { known: {}, reports: {}, get local() { return store.get('reports', []); } };
+const db = { known: {}, reports: {}, govDomains: null, govRumors: null, get local() { return store.get('reports', []); } };
 
 async function loadData() {
   const get = (u) => fetch(u, { cache: 'no-cache' }).then((r) => (r.ok ? r.json() : {})).catch(() => ({}));
-  const [known, reports] = await Promise.all([get('data/known.json'), get('data/reports.json')]);
-  db.known = known; db.reports = reports;
+  const [known, reports, govDomains, govRumors] = await Promise.all(['known', 'reports', 'gov-domains', 'gov-rumors'].map((n) => get(`data/${n}.json`)));
+  db.known = known; db.reports = reports; db.govDomains = govDomains; db.govRumors = govRumors;
+  setGovDomains(govDomains);
+  const g = $('#gov-count'); if (g) g.textContent = (govDomains?._meta?.count || 0).toLocaleString();
   const n = reports?._meta?.count || 0;
   const el = $('#db-count'); if (el) el.textContent = n.toLocaleString();
 }
@@ -87,6 +96,10 @@ pages.home = () => {
       </tbody></table></div>
   </section>
 
+  ${govSection()}
+
+  ${sectoolsCta('home', '需要更多資安工具？', '到 sectools.tw 找更多免費、好用的資安檢測工具')}
+
   <section class="card tips">
     <h2>三個絕對規則</h2>
     <ol class="rules">
@@ -96,6 +109,20 @@ pages.home = () => {
     </ol>
   </section>`;
 };
+
+function govSection() {
+  const dm = db.govDomains?._meta; const rumors = db.govRumors?.items || [];
+  return `<section class="card gov">
+    <h2>串接政府開放資料</h2>
+    <p class="muted">BoSuCall 每天自動同步警政署 165 公開資料，分析時直接比對。</p>
+    <div class="gov-stats">
+      <div><b>${(dm?.count || 0).toLocaleString()}</b><span>警政署已停止解析的涉詐網站</span><small>${dm?.fetched ? '更新於 ' + dm.fetched.slice(0, 10) : '等待首次同步'}</small></div>
+      <div><b>${rumors.length}</b><span>165 詐騙闢謠</span><small>簡訊照妖鏡自動比對網址</small></div>
+    </div>
+    ${rumors.length ? `<h3 class="h4">165 最新闢謠</h3><ul class="rumors">${rumors.slice(0, 5).map((r) => `<li><details><summary>${esc(r.title)} <span class="muted small">${esc(String(r.date).slice(0, 10))}</span></summary><p>${esc(r.body)}</p></details></li>`).join('')}</ul>` : ''}
+    <p class="muted small">資料來源：<a href="https://data.gov.tw/dataset/176455" target="_blank" rel="noopener">遭停止解析涉詐網站</a>、<a href="https://data.gov.tw/dataset/38262" target="_blank" rel="noopener">詐騙闢謠專區</a>（內政部警政署，政府資料開放授權條款－第1版）</p>
+  </section>`;
+}
 
 function scoreLevel(s) { return s >= 80 ? 'danger' : s >= 55 ? 'warn' : s >= 30 ? 'caution' : s >= 10 ? 'neutral' : 'safe'; }
 
@@ -164,7 +191,8 @@ pages.number = (raw) => {
       <a target="_blank" rel="noopener" href="https://www.google.com/search?q=${q(p.national || p.clean)}+詐騙">搜尋「號碼＋詐騙」</a>
       <a href="tel:165">撥打 165 反詐騙專線</a>
     </div>
-  </section>`;
+  </section>
+  ${sectoolsCta('number_' + v.level, res.score >= 55 ? '已經接了、點了連結或給了資料？' : '順便檢查你的帳號安全', res.score >= 55 ? '到 sectools.tw 用更多資安工具檢查你的帳號與裝置，盡快止血' : '到 sectools.tw 探索更多免費資安工具')}`;
 };
 
 pages.scan = () => `
@@ -188,8 +216,10 @@ function renderScan(text) {
     ${r.hits.length ? `<h3 class="h4">話術特徵</h3><ul class="signals">${r.hits.map((h) => `<li class="sig sig-risk"><span class="sig-d">+${h.w}</span><span><b>${esc(h.cat)}</b>　<mark>${esc(h.match)}</mark></span></li>`).join('')}</ul>` : ''}
     ${r.urls.map((u) => `<h3 class="h4">網址：<code>${esc(u.raw)}</code> <span class="badge b-${scoreLevel(u.score)}">${u.score}</span></h3>${u.signals.length ? signalList(u.signals) : '<p class="muted">沒有發現明顯異常，但仍建議不要從簡訊點連結，改從官方 App 或自己輸入網址。</p>'}`).join('')}
     ${r.phones.length ? `<h3 class="h4">訊息中的電話</h3><div class="chips">${r.phones.map((ph) => `<a class="chip" href="#/n/${encodeURIComponent(sanitize(ph))}">${esc(ph)}</a>`).join('')}</div>` : ''}
+    ${r.urls.some((u) => u.gov) ? '<p class="advice gov-hit">🚨 此訊息中的網址已被<b>警政署刑事局停止解析</b>，確定是涉詐網站。</p>' : ''}
     <p class="advice">${r.score >= 45 ? '不要點連結、不要回覆、不要加 LINE。若已輸入資料或付款，立刻聯絡銀行並撥 165。' : '仍請保持警覺：任何要你點連結、輸入帳密或付款的訊息，都應改從官方管道確認。'}</p>
-  </section>`;
+  </section>
+  ${sectoolsCta('scan_' + r.level, '想深入檢查這個網址？', '到 sectools.tw 用更多資安工具進一步分析')}`;
 }
 
 pages.report = (raw = '') => {

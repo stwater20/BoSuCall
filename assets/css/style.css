@@ -145,3 +145,23 @@ details { margin-top: 12px; } summary { cursor: pointer; color: var(--brand2); }
 .foot { padding: 30px 20px 50px; color: var(--muted); font-size: .92rem; display: grid; gap: 6px; text-align: center; }
 #toast { position: fixed; left: 50%; bottom: 28px; transform: translate(-50%, 40px); opacity: 0; background: var(--text); color: var(--bg); padding: 10px 18px; border-radius: 999px; font-weight: 600; transition: .25s; pointer-events: none; z-index: 50; }
 #toast.show { opacity: 1; transform: translate(-50%, 0); }
+
+/* 政府資料 */
+.gov-stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 12px; margin: 12px 0; }
+.gov-stats div { background: var(--bg2); border-radius: 12px; padding: 14px 16px; display: grid; }
+.gov-stats b { font-size: 1.8rem; color: var(--brand2); }
+.gov-stats small { color: var(--muted); }
+.rumors { list-style: none; padding: 0; display: grid; gap: 6px; }
+.rumors li { background: var(--bg2); border-radius: 10px; padding: 8px 12px; }
+.rumors details { margin: 0; } .rumors summary { color: var(--text); }
+.gov-hit { background: color-mix(in srgb, var(--danger) 18%, transparent); border: 1px solid var(--danger); }
+
+/* sectools.tw 引流 */
+.cta-st { display: flex; align-items: center; gap: 14px; margin: 18px 0; padding: 16px 20px; border-radius: var(--r); color: var(--text);
+  background: linear-gradient(110deg, color-mix(in srgb, var(--brand) 22%, var(--card)), color-mix(in srgb, var(--brand2) 18%, var(--card))); border: 1px solid color-mix(in srgb, var(--brand) 45%, var(--line)); box-shadow: var(--shadow); transition: transform .15s; }
+.cta-st:hover { text-decoration: none; transform: translateY(-2px); }
+.cta-ico { font-size: 1.8rem; }
+.cta-txt { display: grid; flex: 1; } .cta-txt small { color: var(--muted); }
+.cta-go { font-weight: 800; color: var(--brand2); white-space: nowrap; }
+@media (max-width: 560px) { .cta-st { flex-wrap: wrap; } .cta-go { width: 100%; text-align: right; } }
+.nav a.nav-st { color: var(--brand2); border: 1px solid color-mix(in srgb, var(--brand2) 40%, transparent); }

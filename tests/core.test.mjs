@@ -56,3 +56,25 @@ test('Issue 表單解析與彙整', () => {
   assert.equal(out._meta.count, 1);
   assert.equal(out['+886912345678'].reports[0].category, 'scam_shopping');
 });
+
+import { parseCSV, hostOf, buildDomains, buildRumors } from '../scripts/fetch-gov.mjs';
+import { setGovDomains } from '../assets/js/scan.js';
+
+test('政府 CSV 解析：自動找網域欄位、去重、正規化', () => {
+  const csv = '\uFEFF序號,網站名稱,網址,停止解析日期\n1,假投資A,https://www.fake-invest.top/login,2026/11/02\n2,"假客服,B",shopee-help[.]cc,2026/11/03\n3,重複,http://fake-invest.top,2026/11/04\n';
+  const rows = parseCSV(csv);
+  assert.equal(rows[1]['網站名稱'], '假客服,B');
+  assert.equal(hostOf('https://WWW.Example.COM/x'), 'example.com');
+  const items = buildDomains(rows);
+  assert.deepEqual(items.map((x) => x[0]), ['fake-invest.top', 'shopee-help.cc']);
+  assert.equal(buildRumors(parseCSV('標題,內容,發布日期\n舊,a,2025-01-01\n新,b,2026-01-01'))[0].title, '新');
+});
+
+test('網址比對警政署停止解析清單（含子網域）', () => {
+  setGovDomains({ items: [['fake-invest.top', '2026/11/02']] });
+  const r = analyzeUrl('https://m.fake-invest.top/app');
+  assert.equal(r.gov.host, 'fake-invest.top');
+  assert.equal(r.score, 100);
+  assert.equal(analyzeText('快來 https://m.fake-invest.top 看看').level, 'danger');
+  setGovDomains({ items: [] });
+});

@@ -1,5 +1,5 @@
 // 離線快取：App 外殼 cache-first，資料 network-first
-const V = 'bsc-v1';
+const V = 'bsc-v2';
 const SHELL = ['./', 'index.html', 'assets/css/style.css', 'assets/js/app.js', 'assets/js/engine.js', 'assets/js/numbering.js', 'assets/js/scan.js', 'assets/icon.svg', 'manifest.webmanifest'];
 self.addEventListener('install', (e) => { e.waitUntil(caches.open(V).then((c) => c.addAll(SHELL))); self.skipWaiting(); });
 self.addEventListener('activate', (e) => { e.waitUntil(caches.keys().then((ks) => Promise.all(ks.filter((k) => k !== V).map((k) => caches.delete(k))))); self.clients.claim(); });

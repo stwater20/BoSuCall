@@ -39,6 +39,21 @@ const BRANDS = {
   'ETC/遠通': { kw: ['fetc', 'etc'], official: ['fetc.net.tw'] },
 };
 
+// 警政署「遭停止解析涉詐網站」清單（由 app 載入 data/gov-domains.json 後注入）
+const GOV = { map: new Map(), meta: null };
+export function setGovDomains(json) {
+  GOV.map = new Map((json?.items || []).map(([h, d, n]) => [h, { d, n }]));
+  GOV.meta = json?._meta || null;
+}
+export function govLookup(host) {
+  const labels = String(host || '').toLowerCase().replace(/^www\./, '').split('.');
+  for (let i = 0; i < labels.length - 1; i++) {
+    const h = labels.slice(i).join('.');
+    if (GOV.map.has(h)) return { host: h, ...GOV.map.get(h) };
+  }
+  return null;
+}
+
 export function extractUrls(text) {
   const re = /\b((?:https?:\/\/)?(?:[a-z0-9\u00a1-\uffff-]+\.)+[a-z\u00a1-\uffff]{2,}(?::\d+)?(?:\/[^\s<>"'，。）)]*)?)/gi;
   const found = new Set();
@@ -64,6 +79,8 @@ export function analyzeUrl(raw) {
   const labels = host.split('.');
   const tld = labels[labels.length - 1];
 
+  const gov = govLookup(host);
+  if (gov) add(100, `警政署刑事局已依詐欺犯罪危害防制條例「停止解析」此涉詐網站（${gov.host}${gov.d ? '，' + gov.d : ''}）。資料來源：政府資料開放平臺`);
   if (/^\d+(\.\d+){3}$/.test(host)) add(35, '直接使用 IP 位址，正規企業網站不會這樣');
   if (host.includes('xn--')) add(35, '使用 Punycode（國際化網域），可能是用相似字元假冒知名網站');
   if (SHORTENERS.some((s) => host === s || host.endsWith('.' + s))) add(25, `短網址（${host}）會隱藏真正目的地，政府與銀行簡訊不會用短網址`);
@@ -83,7 +100,7 @@ export function analyzeUrl(raw) {
     if (isOfficial) { add(-30, `${brand} 官方網域`); break; }
     if (kw.some((k) => host.includes(k))) { add(30, `網域含有「${brand}」字樣，但不是其官方網域（${official.join('、')}）`); break; }
   }
-  return { raw, host, score: Math.max(0, Math.min(100, score)), signals };
+  return { raw, host, gov, score: Math.max(0, Math.min(100, score)), signals };
 }
 
 export function analyzeText(text) {
@@ -98,6 +115,7 @@ export function analyzeText(text) {
   if (urls.length) score += Math.round(urlMax * 0.6) + 5;
   const phones = (text.match(/(\+?\d[\d\s-]{6,}\d)/g) || []).map((s) => s.trim()).filter((s) => s.replace(/\D/g, '').length >= 7);
   // 組合加乘：「要求行動」+「權威/利誘」
+  if (urls.some((u) => u.gov)) score = Math.max(score, 95);
   const ids = new Set(hits.map((h) => h.cat));
   if (ids.size >= 3) score += 15;
   score = Math.min(100, score);
