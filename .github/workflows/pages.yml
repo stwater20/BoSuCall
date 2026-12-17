@@ -1,23 +1,26 @@
-name: Sync data & test
+name: Test, sync data & deploy
 
 on:
   push:
+    branches: [main, claude/blissful-planck-ahi9zo]
   issues:
     types: [labeled, unlabeled, edited, closed, reopened]
   schedule:
-    - cron: '17 3 * * *'
+    - cron: '17 3 * * *'   # 每天 11:17（台灣時間）同步政府資料
   workflow_dispatch:
 
 permissions:
   contents: write
   issues: read
+  pages: write
+  id-token: write
 
 concurrency:
-  group: data-sync
-  cancel-in-progress: true
+  group: pages
+  cancel-in-progress: false
 
 jobs:
-  sync:
+  build:
     if: github.event_name != 'issues' || contains(github.event.issue.labels.*.name, 'verified') || github.event.label.name == 'verified'
     runs-on: ubuntu-latest
     steps:
@@ -42,3 +45,21 @@ jobs:
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add data/
           git diff --cached --quiet || (git commit -m "chore(data): 同步政府開放資料與社群回報" && git push)
+      - name: Prepare site
+        run: |
+          mkdir -p _site
+          cp -R index.html 404.html CNAME robots.txt sitemap.xml manifest.webmanifest sw.js assets data _site/
+          touch _site/.nojekyll
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: _site
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v4

@@ -17,6 +17,9 @@ const RULES = [
   { id: 'lineadd', cat: '誘導加 LINE／私訊', w: 15, re: /加(入)?(我的)?(LINE|賴|Telegram|TG)|LINE ?ID|line\.me\/|t\.me\//i },
   { id: 'urgent', cat: '製造急迫感', w: 12, re: /(立即|立刻|馬上|盡快|儘速|24小時內|今日內|逾期).{0,10}(處理|辦理|繳|點|回覆|否則)|否則.{0,10}(停用|凍結|法律|罰)/ },
   { id: 'secrecy', cat: '要求保密', w: 20, re: /(不要|不能|別)(告訴|跟).{0,6}(家人|銀行|行員|任何人|警察)|保密/ },
+  { id: 'remote', cat: '要求安裝 App／遠端操控', w: 30, re: /(下載|安裝).{0,10}(AnyDesk|TeamViewer|遠端|APK|專屬\s?APP|投資\s?APP)|\.apk\b/i },
+  { id: 'ticket', cat: '假票券／代購', w: 25, re: /(演唱會|門票|票券|球票).{0,12}(轉讓|代購|釋出|私訊|原價|加價)/ },
+  { id: 'rental', cat: '假租屋', w: 25, re: /(租屋|房東|看房).{0,15}(訂金|先匯|押金|看房前)/ },
 ];
 
 const SHORTENERS = ['bit.ly', 'reurl.cc', 'tinyurl.com', 'lihi.cc', 'lihi1.com', 'lihi2.com', 'lihi3.com', 'pse.is', 't.ly', 'is.gd', 'cutt.ly', 'ppt.cc', 'goo.gl', 'shorturl.at', 'rb.gy', 'tiny.cc', 'ow.ly', 'buff.ly', 'tny.im', 'myppt.cc', '0rz.tw', 'url.cc', 's.id', 'v.gd'];
@@ -39,20 +42,45 @@ const BRANDS = {
   'ETC/遠通': { kw: ['fetc', 'etc'], official: ['fetc.net.tw'] },
 };
 
-// 警政署「遭停止解析涉詐網站」清單（由 app 載入 data/gov-domains.json 後注入）
+// 警政署「遭停止解析涉詐網站」清單
+// 10 萬筆以上，網站不整包載入：依主機名稱雜湊分成 256 片（data/gov/d/xx.json），查詢時才抓需要的那幾片。
 const GOV = { map: new Map(), meta: null };
+export const GOV_SHARDS = 256;
+/** FNV-1a 32-bit → 兩位十六進位分片代號（瀏覽器與建置腳本共用） */
+export function govShard(host) {
+  let h = 0x811c9dc5;
+  const s = String(host || '').toLowerCase();
+  for (let i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 0x01000193); }
+  return ((h >>> 0) % GOV_SHARDS).toString(16).padStart(2, '0');
+}
+/** 一個主機名稱需要比對的所有後綴（m.fake.top → m.fake.top、fake.top） */
+export function govCandidates(host) {
+  const labels = String(host || '').toLowerCase().replace(/^www\./, '').replace(/\.$/, '').split('.');
+  const out = [];
+  for (let i = 0; i < labels.length - 1; i++) out.push(labels.slice(i).join('.'));
+  return out;
+}
 export function setGovDomains(json) {
   GOV.map = new Map((json?.items || []).map(([h, d, n]) => [h, { d, n }]));
   GOV.meta = json?._meta || null;
 }
+/** 分片載入後合併進查詢表 */
+export function mergeGovDomains(items = []) {
+  for (const [h, d, n] of items) GOV.map.set(h, { d, n });
+}
 export function govLookup(host) {
-  const labels = String(host || '').toLowerCase().replace(/^www\./, '').split('.');
-  for (let i = 0; i < labels.length - 1; i++) {
-    const h = labels.slice(i).join('.');
-    if (GOV.map.has(h)) return { host: h, ...GOV.map.get(h) };
-  }
+  for (const h of govCandidates(host)) if (GOV.map.has(h)) return { host: h, ...GOV.map.get(h) };
   return null;
 }
+/** 把網址「去武裝」以便安全顯示：fake.top → fake[.]top */
+export const defang = (s) => String(s || '').replace(/\./g, '[.]').replace(/^http/i, 'hxxp');
+
+/** 民國年月 11412 → 2025-12；其他格式原樣回傳 */
+export function rocMonth(s) {
+  const m = String(s || '').match(/^(\d{2,3})(\d{2})$/);
+  return m ? `${+m[1] + 1911}-${m[2]}` : String(s || '');
+}
+const rocMonthLabel = (s) => { const m = rocMonth(s); return /^\d{4}-\d{2}$/.test(m) ? `${m.slice(0, 4)} 年 ${+m.slice(5)} 月` : m; };
 
 export function extractUrls(text) {
   const re = /\b((?:https?:\/\/)?(?:[a-z0-9\u00a1-\uffff-]+\.)+[a-z\u00a1-\uffff]{2,}(?::\d+)?(?:\/[^\s<>"'，。）)]*)?)/gi;
@@ -80,7 +108,7 @@ export function analyzeUrl(raw) {
   const tld = labels[labels.length - 1];
 
   const gov = govLookup(host);
-  if (gov) add(100, `警政署刑事局已依詐欺犯罪危害防制條例「停止解析」此涉詐網站（${gov.host}${gov.d ? '，' + gov.d : ''}）。資料來源：政府資料開放平臺`);
+  if (gov) add(100, `警政署刑事局已依詐欺犯罪危害防制條例「停止解析」此涉詐網站（${gov.host}${gov.n ? '・' + gov.n : ''}${gov.d ? '・' + rocMonthLabel(gov.d) : ''}）。資料來源：政府資料開放平臺`);
   if (/^\d+(\.\d+){3}$/.test(host)) add(35, '直接使用 IP 位址，正規企業網站不會這樣');
   if (host.includes('xn--')) add(35, '使用 Punycode（國際化網域），可能是用相似字元假冒知名網站');
   if (SHORTENERS.some((s) => host === s || host.endsWith('.' + s))) add(25, `短網址（${host}）會隱藏真正目的地，政府與銀行簡訊不會用短網址`);
@@ -108,7 +136,7 @@ export function analyzeText(text) {
   let score = 0;
   for (const r of RULES) {
     const m = text.match(r.re);
-    if (m) { hits.push({ cat: r.cat, w: r.w, match: m[0] }); score += r.w; }
+    if (m) { hits.push({ id: r.id, cat: r.cat, w: r.w, match: m[0], i: m.index }); score += r.w; }
   }
   const urls = extractUrls(text).map(analyzeUrl);
   const urlMax = urls.reduce((a, u) => Math.max(a, u.score), 0);
@@ -125,4 +153,42 @@ export function analyzeText(text) {
   else if (score >= 45) { label = '高度可疑'; level = 'warn'; }
   else if (score >= 20) { label = '有可疑特徵'; level = 'caution'; }
   return { score, level, label, hits, urls, phones: [...new Set(phones)] };
+}
+
+// ---------- LINE ID ----------
+// 警政署的涉詐 LINE ID 資料集已於 2024 年下架（改由 LINE 直接處置），沒有官方清單可比對，
+// 這裡只用「帳號長相」的規則提示風險，並引導使用者到 165 打詐儀錶板查詢。
+const LINE_RULES = [
+  { w: 30, re: /invest|stock|fund|trade|profit|usdt|btc|crypto|forex|money|rich|wealth|股|財|金融|投資|飆|獲利|老師|助理|分析師/i, t: '帳號名稱帶有投資、理財字樣：「加 LINE 投資」幾乎都是詐騙' },
+  { w: 25, re: /shopee|momo|pchome|ruten|711|7-11|family|post|cathay|ctbc|esun|taishin|fubon|bank|銀行|蝦皮|郵局|客服/i, t: '帳號名稱帶有品牌或銀行字樣：正牌客服不會用 LINE 個人帳號要你轉帳或解除設定' },
+  { w: 20, re: /service|support|help|cs\d|kefu|refund|vip|官方|專員|退款/i, t: '自稱客服、專員或退款：常見於解除分期、假退款詐騙' },
+  { w: 15, re: /love|baby|honey|寶貝|交友|約會/i, t: '帳號名稱像交友帳號：留意「先聊感情再談投資或匯款」' },
+  { w: 8, re: /\d{4,}$/, t: '名稱結尾一長串數字，常見於大量申請的拋棄式帳號' },
+  { w: 8, re: /(.)\1{3,}|888|666|168/, t: '吉祥數字或重複字元，常見於投資群組帳號' },
+];
+
+export function normalizeLineId(raw) {
+  let s = String(raw || '').trim();
+  const url = s.match(/line\.me\/(?:R\/)?ti\/p\/([^\s/?#]+)/i);
+  if (url) s = decodeURIComponent(url[1]);
+  s = s.replace(/^line\s*(id)?\s*[:：]?\s*/i, '').replace(/^~/, '').trim().toLowerCase();
+  return s;
+}
+
+export function analyzeLine(raw) {
+  const id = normalizeLineId(raw);
+  const signals = [];
+  let score = 10;
+  const add = (w, t, kind) => { score += w; signals.push({ delta: w, text: t, kind: kind || (w > 0 ? 'risk' : w < 0 ? 'safe' : 'info') }); };
+  if (!id) return { id, score: 0, level: 'neutral', label: '請輸入 LINE ID', signals };
+  if (id.startsWith('@')) add(0, '「@」開頭是 LINE 官方帳號格式。任何人都能申請：有藍色或綠色盾牌的才經過 LINE 審核，灰色盾牌是一般帳號', 'info');
+  else add(5, '一般個人帳號。銀行、電商、政府機關的客服不會用個人帳號聯絡你');
+  for (const r of LINE_RULES) if (r.re.test(id)) add(r.w, r.t);
+  add(0, '警政署已不再公開涉詐 LINE ID 清單，建議再到 165 打詐儀錶板用 ID 搜尋案例', 'info');
+  score = Math.max(0, Math.min(100, score));
+  let level = 'neutral'; let label = '資訊不足';
+  if (score >= 60) { level = 'danger'; label = '極可能是詐騙帳號'; }
+  else if (score >= 40) { level = 'warn'; label = '高度可疑'; }
+  else if (score >= 25) { level = 'caution'; label = '需留意'; }
+  return { id, score, level, label, signals };
 }

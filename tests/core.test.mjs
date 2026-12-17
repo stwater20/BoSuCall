@@ -84,3 +84,65 @@ test('實際的 176455 欄位格式', () => {
   assert.deepEqual(buildDomains(rows), [['abc-invest.vip', '11511', '假投資']]);
   assert.equal(buildRumors(parseCSV('編號,標題,發佈時間,發佈內容\n1,闢謠A,2026/12/01,內容A'))[0].body, '內容A');
 });
+
+import { govShard, govCandidates, mergeGovDomains, govLookup, analyzeLine, rocMonth, defang } from '../assets/js/scan.js';
+import { detect, reportKey } from '../assets/js/detect.js';
+import { buildGovStats, shardDomains } from '../scripts/fetch-gov.mjs';
+
+test('分片：雜湊穩定、所有後綴都能找到', () => {
+  assert.equal(govShard('fake-invest.top'), govShard('FAKE-INVEST.TOP'));
+  assert.match(govShard('a.b'), /^[0-9a-f]{2}$/);
+  assert.deepEqual(govCandidates('www.m.fake.top'), ['m.fake.top', 'fake.top']);
+  const shards = shardDomains([['fake.top', '11511', '假投資'], ['x.cc', '11510', '']]);
+  assert.equal(shards.length, 256);
+  assert.deepEqual(shards[parseInt(govShard('fake.top'), 16)][0][0], 'fake.top');
+  setGovDomains({ items: [] });
+  mergeGovDomains([['fake.top', '11511', '假投資']]);
+  assert.equal(govLookup('m.fake.top').n, '假投資');
+  setGovDomains({ items: [] });
+});
+
+test('政府資料統計', () => {
+  const s = buildGovStats([['a.shop', '11511', '電子商務'], ['b.top', '11511', '金融保險'], ['c.shop', '11412', '電子商務']]);
+  assert.deepEqual(s.months, [['2025-12', 1], ['2026-11', 2]]);
+  assert.deepEqual(s.categories[0], ['電子商務', 2]);
+  assert.deepEqual(s.tlds[0], ['shop', 2]);
+  assert.equal(s.latestMonth, '2026-11');
+  assert.equal(rocMonth('11501'), '2026-01');
+  assert.equal(defang('https://a.b'), 'hxxps://a[.]b');
+});
+
+test('自動判斷輸入類型', () => {
+  const t = (s) => detect(s).type;
+  assert.equal(t('0912-345-678'), 'phone');
+  assert.equal(t('+855 12 345 678'), 'phone');
+  assert.equal(t('(02) 2345-6789'), 'phone');
+  assert.equal(t('165'), 'phone');
+  assert.equal(t('https://shopee-tw.top/refund'), 'url');
+  assert.equal(t('reurl.cc/abc'), 'url');
+  assert.equal(t('@shopee886'), 'line');
+  assert.equal(t('LINE ID: invest888'), 'line');
+  assert.equal(t('https://line.me/ti/p/~abc123'), 'line');
+  assert.equal(t('【蝦皮】您的訂單設定錯誤 請點 https://x.top'), 'message');
+  assert.equal(t('  '), 'empty');
+  assert.equal(detect('LINE ID: Invest888').value, 'invest888');
+});
+
+test('回報 key：電話、網址、LINE', () => {
+  assert.equal(reportKey('0912 345 678'), '+886912345678');
+  assert.equal(reportKey('https://www.Fake.top/x'), 'url:fake.top');
+  assert.equal(reportKey('line:@Shopee886'), 'line:@shopee886');
+  assert.equal(reportKey('晚上一起吃飯'), null);
+});
+
+test('LINE ID 風險規則', () => {
+  assert.ok(analyzeLine('invest888').score >= 40);
+  assert.ok(analyzeLine('shopee_service01').score >= 40);
+  assert.ok(analyzeLine('amy.chen').score < 25);
+});
+
+test('新增話術：遠端 App、假票券', () => {
+  assert.ok(analyzeText('請下載 AnyDesk 讓專員協助').hits.some((h) => h.id === 'remote'));
+  assert.ok(analyzeText('五月天演唱會門票原價轉讓私訊').hits.some((h) => h.id === 'ticket'));
+  assert.equal(typeof analyzeText('請到ATM操作').hits[0].i, 'number');
+});

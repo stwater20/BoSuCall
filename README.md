@@ -1,19 +1,35 @@
-# BoSuCall 不速Call
+# 無事Call（BoSuCall）
 
-**網頁版來電風險查詢**：不用裝 App、不上傳通訊錄、每一分都講理由。
+**接之前，先問無事Call。** 免費的網頁版防詐工具：陌生來電、可疑簡訊、詐騙網址、LINE ID，三秒看懂風險。不用裝 App、不用註冊、不上傳通訊錄。
+
+🌐 https://bosucall.sectools.tw
+
+名字取自台語「無事」（bô-sū）：平安無事。
 
 ## 功能
 
-- **號碼風險分析**：台灣電信編碼規則引擎（市話區碼、09 手機、0800、070 VoIP、020X 付費語音）＋國碼風險表＋未分配國碼／格式竄改偵測。沒人回報過的號碼也能判斷。
-- **可解釋分數**：逐條列出加減分原因。
-- **簡訊／網址照妖鏡**：16 類台灣常見詐騙話術、短網址、假冒品牌網域、Punycode、假 gov 網域。
-- **透明社群回報**：回報存在本機，也可送到 GitHub Issue 公開審核；加上 `verified` 標籤後自動彙整進 `data/reports.json`。
-- **封鎖名單匯出**：vCard／CSV，匯入手機即可封鎖。
-- **政府開放資料**：每日同步警政署「遭停止解析涉詐網站」與「165 詐騙闢謠」（data.gov.tw），網址命中即判定涉詐。
-- **PWA**：可加到主畫面、離線可用、支援從其他 App 分享號碼進來。
-- **隱私**：純靜態網站，所有分析在瀏覽器完成，無追蹤器、無第三方廣告。
+| | |
+|---|---|
+| **一個輸入框查全部** | 自動辨識電話、網址、LINE ID 或整段訊息；支援貼上、掃 QR code、從其他 App 分享進來（PWA share target）。 |
+| **電話風險分析** | 台灣電信編碼規則（市話區碼、09 手機、0800、070 VoIP、020X 付費語音）＋國碼風險表＋未分配國碼／格式竄改偵測。沒人回報過的號碼也能判斷。 |
+| **網址檢查** | 比對警政署 10 萬筆以上涉詐網域；偵測短網址、假冒品牌、Punycode、假 gov 網域，並拆解出「真正的網域」。 |
+| **簡訊／訊息照妖鏡** | 19 類台灣常見詐騙話術，直接在原文上標出可疑字句。 |
+| **LINE ID 檢查** | 投資群、假客服、假冒官方帳號等命名特徵。 |
+| **可解釋分數** | 每一分都列出原因，不是黑箱。 |
+| **詐騙情報中心** | 每月涉詐網站數、假冒產業、常用網域後綴、165 闢謠（資料每日同步）。 |
+| **手法圖鑑／小測驗** | 16 種常見詐騙的台詞、破綻與處理方式；10 題情境測驗。 |
+| **被騙了怎麼辦** | 依情況（已匯款、給了驗證碼、點了連結、裝了 App、接到電話）給出止血步驟與專線。 |
+| **分享給家人** | 一鍵產生結果圖卡（在裝置上產生，不上傳）。 |
+| **我的** | 查詢紀錄、封鎖名單（匯出 vCard／CSV）、回報、備份還原，全部只存在這台裝置。 |
+| **手機優先** | 底部分頁列、長輩模式（大字大按鈕）、深色模式、可加到主畫面離線使用。 |
 
-競品分析與商業價值：[docs/competitive-analysis.md](docs/competitive-analysis.md)
+## 資料來源
+
+- 內政部警政署 165 反詐騙諮詢專線「遭停止解析涉詐網站」：[data.gov.tw/dataset/176455](https://data.gov.tw/dataset/176455)
+- 165 詐騙闢謠專區：[data.gov.tw/dataset/38262](https://data.gov.tw/dataset/38262)
+- 社群回報：GitHub Issues，維護者加上 `verified` 標籤後才會收錄。
+
+政府沒有公開「詐騙電話號碼」資料集，涉詐 LINE ID 資料集（78432）也已下架，所以電話與 LINE 以規則判斷加上社群回報為主。
 
 ## 開發
 
@@ -22,32 +38,50 @@ npm run dev     # http://localhost:8000
 npm test        # 單元測試（Node 20+）
 ```
 
-不需要任何建置工具，原生 ES Modules。
+不需要建置工具，原生 ES Modules。
 
 ## 架構
 
 ```
-index.html              單頁應用外殼
-assets/js/numbering.js  號碼解析（台灣編碼計畫、國碼表）
-assets/js/engine.js     可解釋風險評分
-assets/js/scan.js       簡訊／網址分析
-assets/js/app.js        路由與 UI
-data/known.json         已查核官方號碼
-data/reports.json       社群回報（自動產生）
-scripts/build-reports.mjs  GitHub Issues → reports.json
-scripts/fetch-gov.mjs      data.gov.tw → data/gov-*.json
-.github/workflows/data-sync.yml 每日同步政府資料與已審核回報、跑測試
+index.html                 單頁應用外殼（CSP、SEO、JSON-LD）
+assets/css/style.css       設計系統（淺色／深色、長輩模式、手機版）
+assets/js/app.js           hash 路由、View Transitions、PWA、分享目標
+assets/js/checker.js       智慧輸入框（自動辨識、QR 掃描）
+assets/js/detect.js        輸入類型判斷、回報 key
+assets/js/numbering.js     號碼解析（台灣編碼計畫、國碼表）
+assets/js/engine.js        電話可解釋風險評分
+assets/js/scan.js          簡訊／網址／LINE ID 分析、政府資料分片查詢
+assets/js/data.js          資料載入（只抓需要的分片）
+assets/js/views/*.js       各頁面（首頁、查詢結果、情報、圖鑑、我的）
+data/gov/d/xx.json         涉詐網域，依 FNV-1a 雜湊分成 256 片（每片約 18KB）
+data/gov/meta.json         統計數字（情報頁使用）
+data/gov-rumors.json       165 闢謠
+data/known.json            已查核官方號碼
+data/reports.json          社群回報（自動產生）
+scripts/fetch-gov.mjs      data.gov.tw → data/gov/
+scripts/build-reports.mjs  verified Issues → reports.json
+.github/workflows/pages.yml  測試 → 同步資料 → 部署 GitHub Pages
 ```
+
+## 部署
+
+GitHub Pages（Actions 部署）＋自訂網域 `bosucall.sectools.tw`（Cloudflare DNS：`bosucall` CNAME `stwater20.github.io`）。
+
+`pages.yml` 會在 push、每天排程、Issue 加上 `verified` 標籤時執行：跑測試 → 同步政府資料與社群回報並 commit → 部署。
 
 ## 社群回報審核流程
 
 1. 使用者在網站回報 → 開啟預填的 GitHub Issue（標籤 `report`）。
 2. 維護者確認後加上 `verified` 標籤。
-3. Actions 自動重建 `reports.json` 並 commit 回 repo。
+3. Actions 自動重建 `reports.json` 並重新部署。
+
+## 隱私
+
+純靜態網站，所有分析在瀏覽器完成。沒有帳號、沒有追蹤器、沒有第三方廣告；查詢紀錄只存在你的裝置。
 
 ## 免責聲明
 
-風險分數僅供參考，不代表對任何號碼持有人的指控。來電顯示可被竄改，請以 [165 反詐騙專線](https://165dashboard.tw/) 查證為準。
+風險分數僅供參考，不代表對任何號碼、網站或帳號持有人的指控。來電顯示可被竄改，請以 [165 反詐騙專線](https://165dashboard.tw/) 查證為準。
 
 ---
 

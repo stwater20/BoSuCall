@@ -3,6 +3,7 @@
 //
 // 來源（政府資料開放授權條款－第 1 版，可商用，須標示出處）：
 //  - 176455 165反詐騙諮詢專線_遭停止解析涉詐網站（每月更新）→ 網址檢查比對
+//    10 萬筆以上，輸出成 data/gov/meta.json（統計）＋ data/gov/d/00..ff.json（依主機雜湊分片，網站查詢時才載入）
 //  - 38262  165反詐騙諮詢專線－詐騙闢謠專區（不定期）      → 首頁「最新闢謠」
 //
 // 用法：node scripts/fetch-gov.mjs              （連網抓取）
@@ -10,12 +11,13 @@
 // 任何一個來源失敗都不會讓建置失敗，會保留上一版資料。
 import fs from 'node:fs';
 import path from 'node:path';
+import { govShard, GOV_SHARDS, rocMonth } from '../assets/js/scan.js';
 
 const ROOT = new URL('..', import.meta.url).pathname;
 const UA = { 'User-Agent': 'BoSuCall-opendata-fetcher (+https://github.com/stwater20/BoSuCall)' };
 
 export const SOURCES = {
-  domains: { id: '176455', name: '165反詐騙諮詢專線_遭停止解析涉詐網站', out: 'data/gov-domains.json' },
+  domains: { id: '176455', name: '165反詐騙諮詢專線_遭停止解析涉詐網站', out: 'data/gov/meta.json' },
   rumors: { id: '38262', name: '165反詐騙諮詢專線－詐騙闢謠專區', out: 'data/gov-rumors.json' },
 };
 
@@ -81,6 +83,36 @@ export function buildRumors(rows) {
     .slice(0, 30);
 }
 
+/** 首頁與「詐騙情報」用的統計：每月數量、網站性質、頂級網域、最新一批 */
+export function buildGovStats(items) {
+  const months = {}; const cats = {}; const tlds = {};
+  for (const [h, d, n] of items) {
+    const m = rocMonth(d);
+    if (/^\d{4}-\d{2}$/.test(m)) months[m] = (months[m] || 0) + 1;
+    const c = n || '未分類'; cats[c] = (cats[c] || 0) + 1;
+    const t = h.split('.').pop(); tlds[t] = (tlds[t] || 0) + 1;
+  }
+  const top = (o, n) => Object.entries(o).sort((a, b) => b[1] - a[1]).slice(0, n);
+  const monthList = Object.entries(months).sort((a, b) => a[0].localeCompare(b[0]));
+  const latest = monthList.at(-1)?.[0];
+  const recent = latest ? items.filter(([, d]) => rocMonth(d) === latest).slice(0, 12).map(([h, , n]) => [h, n || '']) : [];
+  return { months: monthList, categories: top(cats, 10), tlds: top(tlds, 10), latestMonth: latest || null, recent };
+}
+
+/** 依主機雜湊分片 */
+export function shardDomains(items) {
+  const shards = Array.from({ length: GOV_SHARDS }, () => []);
+  for (const it of items) shards[parseInt(govShard(it[0]), 16)].push(it);
+  return shards;
+}
+
+function writeDomains(items, meta) {
+  const dir = path.join(ROOT, 'data/gov/d');
+  fs.mkdirSync(dir, { recursive: true });
+  shardDomains(items).forEach((sh, i) => fs.writeFileSync(path.join(dir, i.toString(16).padStart(2, '0') + '.json'), JSON.stringify(sh) + '\n'));
+  fs.writeFileSync(path.join(ROOT, 'data/gov/meta.json'), JSON.stringify({ _meta: { ...meta, shards: GOV_SHARDS }, stats: buildGovStats(items) }) + '\n');
+}
+
 async function getText(url) {
   const res = await fetch(url, { headers: UA, redirect: 'follow' });
   if (!res.ok) throw new Error(`${res.status} ${url}`);
@@ -112,11 +144,9 @@ async function main() {
       const text = local ? fs.readFileSync(path.join(local, src.id + '.csv'), 'utf8') : await getText(url);
       const items = builders[k](parseCSV(text));
       if (!items.length) throw new Error('解析結果為空');
-      const out = {
-        _meta: { source: src.name, dataset: `https://data.gov.tw/dataset/${src.id}`, license: '政府資料開放授權條款－第1版', fetched: new Date().toISOString(), count: items.length },
-        items,
-      };
-      fs.writeFileSync(path.join(ROOT, src.out), JSON.stringify(out) + '\n');
+      const meta = { source: src.name, dataset: `https://data.gov.tw/dataset/${src.id}`, license: '政府資料開放授權條款－第1版', fetched: new Date().toISOString(), count: items.length };
+      if (k === 'domains') writeDomains(items, meta);
+      else fs.writeFileSync(path.join(ROOT, src.out), JSON.stringify({ _meta: meta, items }) + '\n');
       console.log(`✔ ${src.name}: ${items.length} 筆 → ${src.out}`);
     } catch (e) {
       failed++;

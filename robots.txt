@@ -1,2 +1,3 @@
 User-agent: *
 Allow: /
+Sitemap: https://bosucall.sectools.tw/sitemap.xml

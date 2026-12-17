@@ -2,7 +2,7 @@
   "name": "bosucall",
   "private": true,
   "type": "module",
-  "description": "BoSuCall 不速Call — 網頁版來電風險查詢（純靜態，部署於 GitHub Pages）",
+  "description": "無事Call（BoSuCall）— 網頁版防詐工具：電話、簡訊、網址、LINE ID 風險查詢（純靜態，部署於 GitHub Pages）",
   "scripts": {
     "test": "node --test tests/*.test.mjs",
     "dev": "python3 -m http.server 8000",

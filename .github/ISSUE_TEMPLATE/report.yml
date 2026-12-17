@@ -1,5 +1,5 @@
-name: 回報可疑號碼
-description: 回報詐騙、推銷或騷擾電話。維護者審核後加上 verified 標籤即會進入公開資料庫。
+name: 回報可疑號碼、網址或 LINE
+description: 回報詐騙電話、網站或 LINE 帳號。維護者審核後加上 verified 標籤即會進入公開資料庫。
 title: "[回報] "
 labels: ["report"]
 body:
@@ -7,7 +7,7 @@ body:
     id: number
     attributes:
       label: 號碼
-      description: 例如 0912345678 或 +85512345678
+      description: 電話（0912345678、+85512345678）、網址（example.top）或 LINE ID（@abc123）
     validations:
       required: true
   - type: dropdown

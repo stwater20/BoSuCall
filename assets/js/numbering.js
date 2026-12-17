@@ -188,7 +188,8 @@ export function parseNumber(raw) {
     }
     for (const unassigned of UNASSIGNED_CC) {
       if (d.startsWith(unassigned)) {
-        Object.assign(out, { scope: 'intl', kind: 'unassigned', kindLabel: '未分配／不存在的國碼', cc: unassigned, e164: clean, display: clean, valid: false });
+        const rest = d.slice(unassigned.length);
+        Object.assign(out, { scope: 'intl', kind: 'unassigned', kindLabel: '未分配／不存在的國碼', cc: unassigned, e164: clean, display: `+${unassigned} ${rest.replace(/(\d{3})(?=\d{4})/, '$1 ')}`.trim(), valid: false });
         out.issues.push(`+${unassigned} 不是任何國家實際使用的國碼，幾乎可以確定是竄改的來電顯示`);
         out.variants = [clean, '00' + d];
         return out;

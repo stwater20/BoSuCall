@@ -3,7 +3,7 @@
 // 用法：GITHUB_TOKEN=... GITHUB_REPOSITORY=owner/repo node scripts/build-reports.mjs
 //       node scripts/build-reports.mjs --from issues.json   （離線測試）
 import fs from 'node:fs';
-import { toKey } from '../assets/js/numbering.js';
+import { reportKey } from '../assets/js/detect.js';
 import { CATEGORIES } from '../assets/js/engine.js';
 
 export function parseIssueBody(body = '') {
@@ -25,8 +25,8 @@ export function build(issues) {
     if (is.pull_request) continue;
     const r = parseIssueBody(is.body);
     if (!r.number || !CATEGORIES[r.category]) continue;
-    const key = toKey(r.number);
-    if (!key || key === '+') continue;
+    const key = reportKey(r.number); // 電話 → E.164；網址 → url:主機；LINE → line:id
+    if (!key || key === '+' || /^(url|line):$/.test(key)) continue;
     (out[key] ||= { reports: [] }).reports.push({
       category: r.category,
       note: r.note.slice(0, 300),
@@ -58,5 +58,5 @@ if (import.meta.url === `file://${process.argv[1]}`) {
   const issues = i > 0 ? JSON.parse(fs.readFileSync(process.argv[i + 1], 'utf8')) : await fetchIssues();
   const data = build(issues);
   fs.writeFileSync(new URL('../data/reports.json', import.meta.url), JSON.stringify(data, null, 2) + '\n');
-  console.log(`reports.json: ${data._meta.count} 筆回報，${Object.keys(data).length - 1} 個號碼`);
+  console.log(`reports.json: ${data._meta.count} 筆回報，${Object.keys(data).length - 1} 個號碼／網址／LINE ID`);
 }
