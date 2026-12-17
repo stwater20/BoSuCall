@@ -56,8 +56,8 @@ export function buildDomains(rows) {
   const keys = Object.keys(rows[0]);
   const domainKey = keys.find((k) => /網域|網址|域名|domain|url|網站/i.test(k) && rows.slice(0, 20).some((r) => hostOf(r[k])))
     || keys.find((k) => rows.slice(0, 20).filter((r) => hostOf(r[k])).length >= Math.min(5, rows.length));
-  const dateKey = keys.find((k) => /日期|時間|date/i.test(k));
-  const nameKey = keys.find((k) => k !== domainKey && /名稱|name|標題/i.test(k));
+  const dateKey = keys.find((k) => /年月|日期|時間|date/i.test(k));
+  const nameKey = keys.find((k) => k !== domainKey && /性質|名稱|name|標題/i.test(k));
   if (!domainKey) throw new Error('找不到網域欄位，欄位為：' + keys.join(','));
   const seen = new Map();
   for (const r of rows) {

@@ -2,8 +2,6 @@
 
 **網頁版來電風險查詢**：不用裝 App、不上傳通訊錄、每一分都講理由。
 
-🔗 線上版：https://stwater20.github.io/BoSuCall/
-
 ## 功能
 
 - **號碼風險分析**：台灣電信編碼規則引擎（市話區碼、09 手機、0800、070 VoIP、020X 付費語音）＋國碼風險表＋未分配國碼／格式竄改偵測。沒人回報過的號碼也能判斷。
@@ -15,7 +13,7 @@
 - **PWA**：可加到主畫面、離線可用、支援從其他 App 分享號碼進來。
 - **隱私**：純靜態網站，所有分析在瀏覽器完成，無追蹤器、無第三方廣告。
 
-競品分析與商業模式：[docs/competitive-analysis.md](docs/competitive-analysis.md)
+競品分析與商業價值：[docs/competitive-analysis.md](docs/competitive-analysis.md)
 
 ## 開發
 
@@ -38,14 +36,14 @@ data/known.json         已查核官方號碼
 data/reports.json       社群回報（自動產生）
 scripts/build-reports.mjs  GitHub Issues → reports.json
 scripts/fetch-gov.mjs      data.gov.tw → data/gov-*.json
-.github/workflows/pages.yml 部署 GitHub Pages（push、verified 標籤變動、每日）
+.github/workflows/data-sync.yml 每日同步政府資料與已審核回報、跑測試
 ```
 
 ## 社群回報審核流程
 
 1. 使用者在網站回報 → 開啟預填的 GitHub Issue（標籤 `report`）。
 2. 維護者確認後加上 `verified` 標籤。
-3. Actions 自動重建 `reports.json` 並重新部署。
+3. Actions 自動重建 `reports.json` 並 commit 回 repo。
 
 ## 免責聲明
 

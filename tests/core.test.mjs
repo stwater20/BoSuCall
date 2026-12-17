@@ -78,3 +78,9 @@ test('網址比對警政署停止解析清單（含子網域）', () => {
   assert.equal(analyzeText('快來 https://m.fake-invest.top 看看').level, 'danger');
   setGovDomains({ items: [] });
 });
+
+test('實際的 176455 欄位格式', () => {
+  const rows = parseCSV('民國年月,網域,網站性質,法律依據,聲請單位\n11511,abc-invest.vip,假投資,詐欺犯罪危害防制條例第42條,刑事警察局\n');
+  assert.deepEqual(buildDomains(rows), [['abc-invest.vip', '11511', '假投資']]);
+  assert.equal(buildRumors(parseCSV('編號,標題,發佈時間,發佈內容\n1,闢謠A,2026/12/01,內容A'))[0].body, '內容A');
+});

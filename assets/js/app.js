@@ -5,7 +5,7 @@ import { analyzeText, analyzeUrl, setGovDomains } from './scan.js';
 
 const REPO = 'stwater20/BoSuCall';
 // 引流：所有連到 sectools.tw 的連結都帶 UTM，方便在對方網站分析成效
-const SECTOOLS = 'https://sectools.tw/';
+const SECTOOLS = 'https://sectools.tw/tools';
 const st = (campaign, content = '') => `${SECTOOLS}?utm_source=bosucall&utm_medium=referral&utm_campaign=${campaign}${content ? '&utm_content=' + content : ''}`;
 function sectoolsCta(campaign, title, text) {
   return `<a class="cta-st" href="${st(campaign)}" target="_blank" rel="noopener">
@@ -98,7 +98,7 @@ pages.home = () => {
 
   ${govSection()}
 
-  ${sectoolsCta('home', '需要更多資安工具？', '到 sectools.tw 找更多免費、好用的資安檢測工具')}
+  ${sectoolsCta('home', '還想要更多免費工具？', 'SecTools.tw：免費線上資安工具、資安教學、防詐演練小遊戲，免安裝、不用註冊')}
 
   <section class="card tips">
     <h2>三個絕對規則</h2>
@@ -192,7 +192,7 @@ pages.number = (raw) => {
       <a href="tel:165">撥打 165 反詐騙專線</a>
     </div>
   </section>
-  ${sectoolsCta('number_' + v.level, res.score >= 55 ? '已經接了、點了連結或給了資料？' : '順便檢查你的帳號安全', res.score >= 55 ? '到 sectools.tw 用更多資安工具檢查你的帳號與裝置，盡快止血' : '到 sectools.tw 探索更多免費資安工具')}`;
+  ${sectoolsCta('number_' + v.level, res.score >= 55 ? '已經接了、點了連結或給了資料？' : '順便檢查你的帳號安全', res.score >= 55 ? '到 SecTools.tw 看資安手冊與免費工具，盡快止血' : '到 SecTools.tw 玩防詐演練、逛更多免費資安工具')}`;
 };
 
 pages.scan = () => `
@@ -219,7 +219,7 @@ function renderScan(text) {
     ${r.urls.some((u) => u.gov) ? '<p class="advice gov-hit">🚨 此訊息中的網址已被<b>警政署刑事局停止解析</b>，確定是涉詐網站。</p>' : ''}
     <p class="advice">${r.score >= 45 ? '不要點連結、不要回覆、不要加 LINE。若已輸入資料或付款，立刻聯絡銀行並撥 165。' : '仍請保持警覺：任何要你點連結、輸入帳密或付款的訊息，都應改從官方管道確認。'}</p>
   </section>
-  ${sectoolsCta('scan_' + r.level, '想深入檢查這個網址？', '到 sectools.tw 用更多資安工具進一步分析')}`;
+  ${sectoolsCta('scan_' + r.level, '想深入檢查這個網址？', 'SecTools.tw 有更多免費資安工具與資安教學')}`;
 }
 
 pages.report = (raw = '') => {
@@ -257,35 +257,6 @@ pages.my = () => {
   </section>`;
 };
 
-pages.biz = () => `
-  <section class="page-head"><p class="eyebrow">BoSuCall for Business</p><h1>讓客戶<span class="hl">敢接</span>你的電話</h1>
-  <p class="lead">詐騙讓民眾不敢接陌生來電，連帶正常企業的客服、物流、催收接通率一起崩。BoSuCall 提供「號碼信譽」基礎建設：幫企業證明自己是誰，也幫平台擋掉詐騙。</p></section>
-  <section class="grid3">
-    <article class="feat"><div class="ico">✅</div><h3>企業認證號碼</h3><p>完成商業登記查核後，你的號碼在 BoSuCall 顯示「已驗證」與企業名稱、來電目的。客戶查詢時直接看到你是誰。</p></article>
-    <article class="feat"><div class="ico">⚡</div><h3>號碼風險 API</h3><p>電商、銀行、電信、外送平台在註冊、轉帳、客服環節即時查號碼風險，阻擋人頭帳號與詐騙聯絡。</p></article>
-    <article class="feat"><div class="ico">📊</div><h3>品牌偽冒監測</h3><p>即時偵測冒用你品牌名稱的簡訊、網址與電話（例如假客服解除分期），提供下架與通報報告。</p></article>
-  </section>
-  <section class="card">
-    <h2>方案</h2>
-    <div class="plans">
-      <div class="plan"><h3>個人</h3><p class="price">免費</p><ul><li>號碼查詢／風險分析</li><li>簡訊與網址檢查</li><li>封鎖名單匯出</li><li>無第三方廣告</li></ul></div>
-      <div class="plan"><h3>家庭守護</h3><p class="price">NT$49<small>/月</small></p><ul><li>長輩可疑來電／簡訊即時通知子女</li><li>每週家庭防詐報告</li><li>LINE 官方帳號查詢</li><li>優先客服</li></ul></div>
-      <div class="plan plan-hl"><h3>企業認證</h3><p class="price">NT$990<small>/號碼/年起</small></p><ul><li>「已驗證」標章與企業名稱</li><li>來電目的說明頁</li><li>誤報申訴快速通道</li><li>接通率報表</li></ul></div>
-      <div class="plan"><h3>API／平台</h3><p class="price">按量計費</p><ul><li>號碼與網址風險 API</li><li>每月 1,000 次免費</li><li>SLA 與專屬資料源</li><li>品牌偽冒監測</li></ul></div>
-    </div>
-    <p class="muted small">價格為規劃中的示意，正式上線前會調整。</p>
-  </section>
-  <section class="card">
-    <h2>市場機會</h2>
-    <ul class="bul">
-      <li><b>詐騙是全民痛點</b>：台灣每年詐騙財損以數百億元計，政府持續推動打詐綱領，對民間防詐工具需求明確。</li>
-      <li><b>信任缺口</b>：部分使用者對既有來電辨識 App 的資料蒐集方式（如通訊錄上傳、跨國股權）有疑慮，想要可檢驗、在地、透明的替代方案。</li>
-      <li><b>號碼查詢網站品質低落</b>：搜尋結果被 SEO 內容農場佔據，搜尋流量大、滿意度低，是可以用品質直接搶下的入口。</li>
-      <li><b>B2B 才是現金流</b>：企業認證、API、品牌監測的客單價遠高於消費者訂閱，且正常企業本身就是詐騙的受害者。</li>
-    </ul>
-    <a class="btn" href="https://github.com/${REPO}/issues/new?title=${encodeURIComponent('[企業洽詢] ')}&labels=business" target="_blank" rel="noopener">企業洽詢</a>
-  </section>`;
-
 pages.about = () => `
   <section class="page-head"><h1>關於 BoSuCall</h1><p class="lead">「不速 Call」——對付不速之客的來電。</p></section>
   <section class="card prose">
@@ -313,7 +284,6 @@ function route() {
     case 'scan': html = pages.scan(); break;
     case 'report': html = pages.report(arg); break;
     case 'my': html = pages.my(); break;
-    case 'biz': html = pages.biz(); break;
     case 'about': html = pages.about(); break;
     default: html = pages.home();
   }
