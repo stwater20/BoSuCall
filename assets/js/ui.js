@@ -9,6 +9,28 @@ export const fmt = (n) => Number(n || 0).toLocaleString('zh-TW');
 export const enc = encodeURIComponent;
 
 export const SITE = 'https://bosucall.sectools.tw/';
+
+// ---------- 路由 ----------
+/** 有預先產生 HTML 的頁面（給搜尋引擎），網址統一以 / 結尾 */
+export const STATIC_ROUTES = ['msg', 'batch', 'intel', 'guide', 'help', 'quiz', 'howto', 'about'];
+export function canonicalPath(path) {
+  const [p, h = ''] = path.split('#');
+  const name = p.split('/')[1] || '';
+  const out = STATIC_ROUTES.includes(name) && !p.endsWith('/') ? p + '/' : p;
+  return out + (h ? '#' + h : '');
+}
+/** 站內換頁（History API）；同一頁再導一次也會重新繪製 */
+export function nav(path, { replace = false } = {}) {
+  const to = canonicalPath(path);
+  const same = to === location.pathname + location.hash;
+  history[replace || same ? 'replaceState' : 'pushState'](null, '', to);
+  dispatchEvent(new CustomEvent('bsc:route'));
+}
+/** 結果頁的分享連結：用 ?n= / ?u= / ?line= 讓連結預覽拿到首頁的正常回應 */
+export function shareUrl() {
+  const m = location.pathname.match(/^\/(n|u|line)\/(.+)$/);
+  return m ? `${location.origin}/?${m[1]}=${m[2]}` : location.origin + location.pathname;
+}
 export const REPO = 'stwater20/BoSuCall';
 // 導流：所有連到 sectools.tw 的連結都帶 UTM
 export const st = (campaign, path = '/tools') => `https://sectools.tw${path}?utm_source=bosucall&utm_medium=referral&utm_campaign=${campaign}`;

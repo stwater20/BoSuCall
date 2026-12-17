@@ -1,5 +1,5 @@
 // 無事Call — 單頁應用：hash 路由、外殼互動、PWA
-import { $, $$, icon, esc, fmt, toast, sheet, copyText, animate } from './ui.js';
+import { $, $$, icon, esc, fmt, toast, sheet, copyText, animate, nav, canonicalPath, shareUrl, enc, SITE } from './ui.js';
 import { loadData, db } from './data.js';
 import { store, settings, applySettings } from './store.js';
 import { go, openQR } from './checker.js';
@@ -21,8 +21,8 @@ const ROUTES = {
 const NAV = { '': 'home', n: 'home', u: 'home', line: 'home', msg: 'home', batch: 'home', intel: 'intel', guide: 'guide', help: 'help', my: 'my' };
 
 function parse() {
-  const raw = location.hash.replace(/^#\/?/, '');
-  const [path, anchor] = raw.split('#');
+  const path = location.pathname.replace(/^\/+|\/+$/g, '');
+  const anchor = location.hash.slice(1);
   const i = path.indexOf('/');
   const name = i < 0 ? path : path.slice(0, i);
   let arg = i < 0 ? '' : path.slice(i + 1);
@@ -30,16 +30,20 @@ function parse() {
   return { name: ROUTES[name] ? name : '', arg, anchor };
 }
 
-let seq = 0;
+let seq = 0; let lastPath = null;
 async function render() {
   const { name, arg, anchor } = parse(); const my = ++seq;
+  const want = canonicalPath(location.pathname);
+  if (want !== location.pathname) history.replaceState(null, '', want + location.hash);
+  lastPath = location.pathname;
   const slow = setTimeout(() => { main.setAttribute('aria-busy', 'true'); }, 150);
   let view;
-  try { view = await ROUTES[name](arg); } catch (e) { console.error(e); view = { title: '發生錯誤 — 無事Call', html: `<div class="page wrap"><h1 class="h1">糟糕，出了點問題</h1><p class="lead">請重新整理，或回到<a href="#/">首頁</a>。</p></div>` }; }
+  try { view = await ROUTES[name](arg); } catch (e) { console.error(e); view = { title: '發生錯誤 — 無事Call', html: `<div class="page wrap"><h1 class="h1">糟糕，出了點問題</h1><p class="lead">請重新整理，或回到<a href="/">首頁</a>。</p></div>` }; }
   clearTimeout(slow); if (my !== seq) return;
   const swap = () => {
     main.innerHTML = view.html; main.removeAttribute('aria-busy');
     document.title = view.title; current = view;
+    const canon = document.querySelector('link[rel=canonical]'); if (canon) canon.href = new URL(location.pathname, SITE).href;
     view.mount?.(main); animate(main);
     $$('[data-nav]').forEach((a) => a.classList.toggle('on', a.dataset.nav === NAV[name]));
     if (anchor) document.getElementById(anchor)?.scrollIntoView(); else window.scrollTo({ top: 0, behavior: 'instant' });
@@ -61,9 +65,9 @@ function syncHeader() {
 }
 
 function mobileMenu() {
-  const items = [['#/', 'search', '查詢', '電話、簡訊、網址、LINE'], ['#/intel', 'chart', '詐騙情報', '警政署資料統計'], ['#/guide', 'book', '詐騙手法圖鑑', '16 種常見手法'], ['#/help', 'lifebuoy', '被騙了怎麼辦', '緊急處理步驟'],
-    ['#/batch', 'list', '批次查詢', '一次檢查很多號碼'], ['#/quiz', 'star', '防詐小測驗', '兩分鐘測防詐力'], ['#/report', 'flag', '回報', '號碼、網址、LINE ID'], ['#/howto', 'smartphone', '手機使用教學', '加到主畫面、從簡訊分享'],
-    ['#/my', 'user', '我的', '紀錄、封鎖名單、設定'], ['#/about', 'lock', '隱私與評分方法', '我們的承諾']];
+  const items = [['/', 'search', '查詢', '電話、簡訊、網址、LINE'], ['/intel', 'chart', '詐騙情報', '警政署資料統計'], ['/guide', 'book', '詐騙手法圖鑑', '16 種常見手法'], ['/help', 'lifebuoy', '被騙了怎麼辦', '緊急處理步驟'],
+    ['/batch', 'list', '批次查詢', '一次檢查很多號碼'], ['/quiz', 'star', '防詐小測驗', '兩分鐘測防詐力'], ['/report', 'flag', '回報', '號碼、網址、LINE ID'], ['/howto', 'smartphone', '手機使用教學', '加到主畫面、從簡訊分享'],
+    ['/my', 'user', '我的', '紀錄、封鎖名單、設定'], ['/about', 'lock', '隱私與評分方法', '我們的承諾']];
   const s = sheet(`<nav class="mobile-nav">${items.map(([h, i, t, d]) => `<a href="${h}">${icon(i)}<span>${t}<small>${d}</small></span></a>`).join('')}
     <a href="https://sectools.tw/tools?utm_source=bosucall&utm_medium=referral&utm_campaign=mobile_menu" target="_blank" rel="noopener">${icon('grid')}<span>更多資安工具 ↗<small>sectools.tw</small></span></a></nav>`, { title: '無事Call' });
   s.el.addEventListener('click', (e) => { if (e.target.closest('a')) s.close(); });
@@ -84,6 +88,12 @@ function install() {
 }
 
 document.addEventListener('click', async (e) => {
+  // 站內連結改用 History API，不整頁重新載入
+  const a = e.target.closest('a[href^="/"]');
+  if (a && !e.defaultPrevented && e.button === 0 && !e.metaKey && !e.ctrlKey && !e.shiftKey && !e.altKey && !a.target && !a.hasAttribute('download')
+    && !/^\/(assets|data)\//.test(a.getAttribute('href'))) {
+    e.preventDefault(); nav(a.getAttribute('href'));
+  }
   const t = e.target.closest('button, a'); if (!t) return;
   if (t.matches('[data-theme-toggle]')) { const dark = document.documentElement.dataset.theme === 'dark'; settings.set({ theme: dark ? 'light' : 'dark' }); syncHeader(); }
   else if (t.matches('[data-elder-toggle]')) { const s = settings.set({ elder: !settings.get().elder }); syncHeader(); toast(s.elder ? '已開啟長輩模式（大字）' : '已關閉長輩模式', 'type'); }
@@ -94,7 +104,7 @@ document.addEventListener('click', async (e) => {
   else if (t.matches('[data-copy]')) copyText(t.dataset.copy, t.dataset.copyMsg);
   else if (t.matches('[data-share-card]')) {
     const data = t.dataset.shareCard === 'message' ? $('#msg-out')?._share : current?.share;
-    if (data) shareCard(data, location.href);
+    if (data) shareCard(data, shareUrl());
   } else if (t.matches('[data-block]')) {
     const k = t.dataset.block; const block = store.get('block', []); const names = store.get('blockNames', {});
     const i = block.indexOf(k); const on = i < 0;
@@ -124,14 +134,23 @@ applySettings(); syncHeader();
 // 從其他 App「分享」進來（PWA share target）或 ?q= 連結
 const params = new URLSearchParams(location.search);
 const shared = [params.get('q'), params.get('text'), params.get('url')].filter(Boolean).join(' ').trim();
-if (shared) history.replaceState(null, '', location.pathname + location.hash);
+// 舊版 #/ 網址、分享連結 ?n= ?u= ?line= 轉成正式路徑
+const legacy = location.hash.startsWith('#/') ? location.hash.slice(1) : null;
+const direct = ['n', 'u', 'line'].map((k) => params.get(k) && `/${k}/${enc(params.get(k))}`).find(Boolean);
+if (legacy || direct) history.replaceState(null, '', canonicalPath(legacy || direct));
+else if (shared || params.has('source')) history.replaceState(null, '', location.pathname + location.hash);
 
 loadData().then(() => {
   $('#gov-count').textContent = fmt(db.govMeta?._meta?.count || 0);
   $('#db-count').textContent = fmt(db.reports?._meta?.count || 0);
-  addEventListener('hashchange', render);
-  if (shared) { const before = location.hash; go(shared); if (location.hash === before) render(); } else render();
+  addEventListener('bsc:route', render);
+  addEventListener('popstate', () => {
+    // 只改了頁內錨點（#method）就捲動，不重繪
+    if (location.pathname === lastPath) { if (location.hash) document.getElementById(location.hash.slice(1))?.scrollIntoView(); return; }
+    render();
+  });
+  if (shared) { const before = location.pathname; go(shared); if (location.pathname === before) render(); } else render();
 });
 
-if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js').catch(() => {});
+if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('/sw.js').catch(() => {});
 export { esc };

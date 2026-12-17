@@ -3,7 +3,7 @@ import { GUIDE, CHANNEL, QUIZ, HELP } from '../content.js';
 import { guideCard } from './home.js';
 import { store } from '../store.js';
 
-const CHECK = { phone: ['phone', '查可疑號碼', '#/'], message: ['message', '檢查可疑簡訊', '#/msg'], url: ['link', '檢查網址', '#/'], line: ['chat', '查 LINE ID', '#/'] };
+const CHECK = { phone: ['phone', '查可疑號碼', '/'], message: ['message', '檢查可疑簡訊', '/msg'], url: ['link', '檢查網址', '/'], line: ['chat', '查 LINE ID', '/'] };
 
 // ---------- 詐騙手法圖鑑 ----------
 export function guideList() {
@@ -11,7 +11,7 @@ export function guideList() {
   return {
     title: '詐騙手法圖鑑：台灣最常見的 16 種詐騙 — 無事Call',
     html: `<div class="page wrap">
-      <div class="page-head">${crumbs([['#/', '首頁'], [null, '詐騙手法圖鑑']])}
+      <div class="page-head">${crumbs([['/', '首頁'], [null, '詐騙手法圖鑑']])}
         <span class="kicker">${icon('book', 'i-sm')}詐騙手法圖鑑</span>
         <h1 class="h1">知道套路，就不會上當。</h1>
         <p class="lead">${GUIDE.length} 種台灣最常見的詐騙手法：他們會怎麼說、破綻在哪、遇到了該怎麼做。</p></div>
@@ -39,7 +39,7 @@ export function guideDetail(id) {
   return {
     title: `${g.title}詐騙怎麼辨識？台詞、破綻與處理方式 — 無事Call`,
     html: `<div class="page wrap">
-      <div class="page-head">${crumbs([['#/', '首頁'], ['#/guide', '詐騙手法圖鑑'], [null, g.title]])}
+      <div class="page-head">${crumbs([['/', '首頁'], ['/guide', '詐騙手法圖鑑'], [null, g.title]])}
         <div class="row" style="gap:14px;margin-top:6px"><span class="ico-tile ${g.lv === 'danger' ? 't-danger' : g.lv === 'warn' ? 't-warn' : ''}" style="width:56px;height:56px;border-radius:16px">${icon(g.icon, 'i-lg')}</span>
           <div><h1 class="h1">${esc(g.title)}</h1><div class="row" style="gap:6px;margin-top:6px">${badge(g.lv, g.lv === 'danger' ? '常見・損失大' : g.lv === 'warn' ? '常見' : '留意')}${g.channels.map((c) => `<span class="tag">${icon(CHANNEL[c][0], 'i-sm')}${CHANNEL[c][1]}</span>`).join('')}</div></div></div>
         <p class="lead" style="margin-top:8px">${esc(g.short)}</p></div>
@@ -51,14 +51,14 @@ export function guideDetail(id) {
         </div>
         <aside class="stack sticky-col" style="--gap:16px">
           <section class="card"><div class="card-head"><h2>${icon('shieldCheck')}遇到了怎麼做</h2></div>${todoList(g.todo.map((t) => [true, esc(t)]))}
-            <div class="row" style="margin-top:16px"><a class="btn btn-brand" href="${ch}">${icon(ci)}${cl}</a><a class="btn btn-ghost" href="#/help">${icon('lifebuoy')}已經被騙了</a></div></section>
+            <div class="row" style="margin-top:16px"><a class="btn btn-brand" href="${ch}">${icon(ci)}${cl}</a><a class="btn btn-ghost" href="/help">${icon('lifebuoy')}已經被騙了</a></div></section>
           <button class="btn btn-ghost btn-block" data-share-guide>${icon('share')}分享給家人</button>
         </aside>
       </div>
       ${related.length ? `<section style="margin-top:36px"><h2 class="h3" style="margin-bottom:16px">相關手法</h2><div class="grid g3">${related.map(guideCard).join('')}</div></section>` : ''}
     </div>`,
     mount(root) {
-      $('[data-share-guide]', root).onclick = () => shareLink({ title: `小心「${g.title}」詐騙`, text: `${g.short}\n`, url: SITE + '#/guide/' + g.id });
+      $('[data-share-guide]', root).onclick = () => shareLink({ title: `小心「${g.title}」詐騙`, text: `${g.short}\n`, url: SITE + '/guide/' + g.id });
     },
   };
 }
@@ -67,9 +67,9 @@ export function guideDetail(id) {
 export function help(sc = '') {
   const key = HELP[sc] ? sc : 'paid';
   return {
-    title: '被騙了怎麼辦？緊急處理步驟 — 無事Call',
+    title: HELP[sc] ? `${HELP[sc].label}怎麼辦？被騙緊急處理步驟 — 無事Call` : '被騙了怎麼辦？緊急處理步驟 — 無事Call',
     html: `<div class="page wrap">
-      <div class="page-head">${crumbs([['#/', '首頁'], [null, '被騙了怎麼辦']])}</div>
+      <div class="page-head">${crumbs([['/', '首頁'], [null, '被騙了怎麼辦']])}</div>
       <section class="sos" style="margin-top:12px">
         <div><span class="kicker" style="color:var(--danger)">${icon('lifebuoy', 'i-sm')}緊急處理</span>
           <h1 class="h1" style="margin-top:8px">先深呼吸。現在處理，還來得及。</h1>
@@ -98,7 +98,7 @@ export function help(sc = '') {
         const b = e.target.closest('[data-sc]'); if (!b) return;
         $$('[data-sc]', root).forEach((x) => x.setAttribute('aria-selected', x === b));
         $('[data-help-steps]', root).innerHTML = steps(b.dataset.sc);
-        history.replaceState(null, '', '#/help/' + b.dataset.sc);
+        history.replaceState(null, '', '/help/' + b.dataset.sc);
       });
     },
   };
@@ -114,7 +114,7 @@ export function quiz() {
   return {
     title: '防詐小測驗：你能分辨幾則詐騙訊息？— 無事Call',
     html: `<div class="page wrap wrap-narrow">
-      <div class="page-head center" style="justify-items:center">${crumbs([['#/', '首頁'], [null, '防詐測驗']])}
+      <div class="page-head center" style="justify-items:center">${crumbs([['/', '首頁'], [null, '防詐測驗']])}
         <span class="kicker">${icon('star', 'i-sm')}防詐小測驗</span><h1 class="h1">這則訊息，是詐騙嗎？</h1>
         <p class="lead">${QUIZ.length} 則真實改寫的情境。兩分鐘測出你的防詐力，也很適合跟爸媽一起玩。</p></div>
       <section class="card" style="margin-top:20px" data-quiz></section></div>`,
@@ -137,7 +137,7 @@ export function quiz() {
         box.innerHTML = `<div class="empty" style="padding:12px 0"><span class="ico-tile lv-${lv}" style="background:color-mix(in srgb,var(--lv) 12%,transparent);color:var(--lv)">${icon('star', 'i-lg')}</span>
           <div class="display tnum" style="font-size:3.4rem">${right}<span class="faint" style="font-size:1.4rem"> / ${QUIZ.length}</span></div>
           <h2 class="h2">${t}</h2><p>${d}</p>
-          <div class="row" style="justify-content:center;margin-top:8px"><button class="btn btn-brand" data-quiz-share>${icon('share')}分享測驗</button><button class="btn btn-ghost" data-quiz-again>${icon('refresh')}再玩一次</button><a class="btn btn-ghost" href="#/guide">${icon('book')}詐騙手法圖鑑</a></div></div>`;
+          <div class="row" style="justify-content:center;margin-top:8px"><button class="btn btn-brand" data-quiz-share>${icon('share')}分享測驗</button><button class="btn btn-ghost" data-quiz-again>${icon('refresh')}再玩一次</button><a class="btn btn-ghost" href="/guide">${icon('book')}詐騙手法圖鑑</a></div></div>`;
       };
       box.addEventListener('click', (e) => {
         const o = e.target.closest('[data-a]');
@@ -151,7 +151,7 @@ export function quiz() {
         }
         if (e.target.closest('[data-next]')) { i++; delete box.dataset.locked; render(); }
         if (e.target.closest('[data-quiz-again]')) { i = 0; right = 0; render(); }
-        if (e.target.closest('[data-quiz-share]')) shareLink({ title: '防詐小測驗', text: `我在無事Call 防詐測驗答對 ${right}/${QUIZ.length} 題，你也來試試！`, url: SITE + '#/quiz' });
+        if (e.target.closest('[data-quiz-share]')) shareLink({ title: '防詐小測驗', text: `我在無事Call 防詐測驗答對 ${right}/${QUIZ.length} 題，你也來試試！`, url: SITE + '/quiz' });
       });
       render();
     },
@@ -194,7 +194,7 @@ export function howto(os = '') {
   return {
     title: '手機使用教學：加到主畫面、從簡訊分享 — 無事Call',
     html: `<div class="page wrap">
-      <div class="page-head">${crumbs([['#/', '首頁'], [null, '手機使用教學']])}
+      <div class="page-head">${crumbs([['/', '首頁'], [null, '手機使用教學']])}
         <span class="kicker">${icon('smartphone', 'i-sm')}手機使用教學</span>
         <h1 class="h1">設定一次，接到可疑電話三秒查完。</h1>
         <p class="lead">無事Call 是網頁，但可以像 App 一樣裝在主畫面、從簡訊直接分享過來。也很適合幫爸媽設定。</p></div>
@@ -203,7 +203,7 @@ export function howto(os = '') {
       <div class="split"><div class="stack" style="--gap:16px" data-os-body>${isIOS ? ios : android}</div>
         <aside class="stack sticky-col" style="--gap:16px">
           <section class="card"><div class="card-head"><h2>${icon('heart')}幫爸媽設定</h2></div>
-            ${todoList([[true, '把無事Call 加到主畫面第一頁'], [true, '在「我的 → 設定」開啟<b>長輩模式</b>，字更大更好讀'], [true, '一起玩一次<a href="#/quiz">防詐小測驗</a>'], [true, '約好家庭「通關密語」，防 AI 假聲音']])}</section>
+            ${todoList([[true, '把無事Call 加到主畫面第一頁'], [true, '在「我的 → 設定」開啟<b>長輩模式</b>，字更大更好讀'], [true, '一起玩一次<a href="/quiz">防詐小測驗</a>'], [true, '約好家庭「通關密語」，防 AI 假聲音']])}</section>
           <section class="card"><div class="card-head"><h2>${icon('qr')}掃 QR Code</h2></div><p class="small muted" style="margin:0">Android Chrome 可以直接在無事Call 掃描。iPhone 用相機 App 掃描後，<b>長按網址拷貝</b>，再貼到無事Call 檢查。</p></section>
         </aside></div>
     </div>`,

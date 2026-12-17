@@ -7,7 +7,7 @@
 <meta name="description" content="免費網頁版防詐工具：查陌生來電、可疑簡訊、釣魚網址與 LINE ID。比對 10 萬筆警政署涉詐網站，不用裝 App、不讀通訊錄，每一分風險都講理由。">
 <meta name="theme-color" content="#f6f7f9">
 <meta name="color-scheme" content="light dark">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-fpdkSXJMKigQ38SUzgC55O5972xWCLPh5L8uzkhMa9A='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; connect-src 'self'; media-src 'self' blob:; worker-src 'self'; manifest-src 'self'; base-uri 'self'; form-action 'self'; object-src 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-Yzg0VxmQMXuUm9wr4Y5gDHqojTbzBMRf/T/PxaK1bRg='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; connect-src 'self'; media-src 'self' blob:; worker-src 'self'; manifest-src 'self'; base-uri 'self'; form-action 'self'; object-src 'none'">
 <meta name="referrer" content="strict-origin-when-cross-origin">
 <link rel="canonical" href="https://bosucall.sectools.tw/">
 <meta property="og:type" content="website">
@@ -20,17 +20,36 @@
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
 <meta name="twitter:card" content="summary_large_image">
-<link rel="icon" href="assets/icon.svg" type="image/svg+xml">
-<link rel="icon" href="assets/img/icon-192.png" type="image/png" sizes="192x192">
-<link rel="apple-touch-icon" href="assets/img/apple-touch-icon.png">
+<link rel="icon" href="/assets/icon.svg" type="image/svg+xml">
+<link rel="icon" href="/assets/img/icon-192.png" type="image/png" sizes="192x192">
+<link rel="apple-touch-icon" href="/assets/img/apple-touch-icon.png">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <meta name="apple-mobile-web-app-title" content="無事Call">
-<link rel="manifest" href="manifest.webmanifest">
-<link rel="stylesheet" href="assets/css/style.css">
-<link rel="modulepreload" href="assets/js/app.js">
-<link rel="preload" href="data/gov/meta.json" as="fetch" crossorigin>
-<script>try{var s=JSON.parse(localStorage.getItem('bsc:settings')||'{}'),d=s.theme==='dark'||(s.theme!=='light'&&matchMedia('(prefers-color-scheme: dark)').matches);document.documentElement.dataset.theme=d?'dark':'light';if(s.elder)document.documentElement.dataset.elder=''}catch(e){}</script>
+<link rel="manifest" href="/manifest.webmanifest">
+<link rel="stylesheet" href="/assets/css/style.css">
+<link rel="modulepreload" href="/assets/js/app.js">
+<link rel="modulepreload" href="/assets/js/ui.js">
+<link rel="modulepreload" href="/assets/js/icons.js">
+<link rel="modulepreload" href="/assets/js/store.js">
+<link rel="modulepreload" href="/assets/js/data.js">
+<link rel="modulepreload" href="/assets/js/scan.js">
+<link rel="modulepreload" href="/assets/js/checker.js">
+<link rel="modulepreload" href="/assets/js/detect.js">
+<link rel="modulepreload" href="/assets/js/numbering.js">
+<link rel="modulepreload" href="/assets/js/engine.js">
+<link rel="modulepreload" href="/assets/js/sharecard.js">
+<link rel="modulepreload" href="/assets/js/content.js">
+<link rel="modulepreload" href="/assets/js/views/home.js">
+<link rel="modulepreload" href="/assets/js/views/check.js">
+<link rel="modulepreload" href="/assets/js/views/intel.js">
+<link rel="modulepreload" href="/assets/js/views/learn.js">
+<link rel="modulepreload" href="/assets/js/views/me.js">
+<link rel="preload" href="/data/gov/meta.json" as="fetch" crossorigin>
+<link rel="preload" href="/data/known.json" as="fetch" crossorigin>
+<link rel="preload" href="/data/reports.json" as="fetch" crossorigin>
+<link rel="preload" href="/data/gov-rumors.json" as="fetch" crossorigin>
+<script>document.documentElement.dataset.js='';try{var s=JSON.parse(localStorage.getItem('bsc:settings')||'{}'),d=s.theme==='dark'||(s.theme!=='light'&&matchMedia('(prefers-color-scheme: dark)').matches);document.documentElement.dataset.theme=d?'dark':'light';if(s.elder)document.documentElement.dataset.elder=''}catch(e){}</script>
 <script type="application/ld+json">
 {"@context":"https://schema.org","@graph":[
 {"@type":"WebApplication","name":"無事Call","alternateName":"BoSuCall","url":"https://bosucall.sectools.tw/","applicationCategory":"SecurityApplication","operatingSystem":"Any","inLanguage":"zh-TW","description":"免費網頁版防詐工具：查陌生來電、可疑簡訊、釣魚網址與 LINE ID。","offers":{"@type":"Offer","price":"0","priceCurrency":"TWD"}},
@@ -47,23 +66,23 @@
 
 <header class="header" id="top">
   <div class="wrap header-in">
-    <a href="#/" class="logo" aria-label="無事Call 首頁">
-      <img class="logo-mark" src="assets/icon.svg" alt="" width="32" height="32">
+    <a href="/" class="logo" aria-label="無事Call 首頁">
+      <img class="logo-mark" src="/assets/icon.svg" alt="" width="32" height="32">
       <span class="logo-word">無事<b>Call</b></span>
     </a>
     <nav class="nav" aria-label="主要導覽">
-      <a href="#/" data-nav="home">查詢</a>
-      <a href="#/intel" data-nav="intel">詐騙情報</a>
-      <a href="#/guide" data-nav="guide">手法圖鑑</a>
-      <a href="#/help" data-nav="help">被騙怎麼辦</a>
+      <a href="/" data-nav="home">查詢</a>
+      <a href="/intel" data-nav="intel">詐騙情報</a>
+      <a href="/guide" data-nav="guide">手法圖鑑</a>
+      <a href="/help" data-nav="help">被騙怎麼辦</a>
       <div class="menu" data-menu>
         <button class="nav-more" aria-haspopup="true" aria-expanded="false" data-menu-btn>更多 <svg class="i i-sm" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></button>
         <div class="menu-pop" role="menu">
-          <a href="#/batch" role="menuitem"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01"/></svg><span><b>批次查詢</b><small>一次檢查很多號碼</small></span></a>
-          <a href="#/quiz" role="menuitem"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01z"/></svg><span><b>防詐小測驗</b><small>兩分鐘測出防詐力</small></span></a>
-          <a href="#/report" role="menuitem"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 15s1-1 4-1 5 2 8 2 4-1 4-1V3s-1 1-4 1-5-2-8-2-4 1-4 1z"/><path d="M4 22v-7"/></svg><span><b>回報</b><small>號碼、網址、LINE ID</small></span></a>
-          <a href="#/howto" role="menuitem"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="2" width="14" height="20" rx="2"/><path d="M12 18h.01"/></svg><span><b>手機使用教學</b><small>加到主畫面、從簡訊分享</small></span></a>
-          <a href="#/about" role="menuitem"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg><span><b>隱私與評分方法</b><small>我們的承諾</small></span></a>
+          <a href="/batch" role="menuitem"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01"/></svg><span><b>批次查詢</b><small>一次檢查很多號碼</small></span></a>
+          <a href="/quiz" role="menuitem"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01z"/></svg><span><b>防詐小測驗</b><small>兩分鐘測出防詐力</small></span></a>
+          <a href="/report" role="menuitem"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 15s1-1 4-1 5 2 8 2 4-1 4-1V3s-1 1-4 1-5-2-8-2-4 1-4 1z"/><path d="M4 22v-7"/></svg><span><b>回報</b><small>號碼、網址、LINE ID</small></span></a>
+          <a href="/howto" role="menuitem"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="2" width="14" height="20" rx="2"/><path d="M12 18h.01"/></svg><span><b>手機使用教學</b><small>加到主畫面、從簡訊分享</small></span></a>
+          <a href="/about" role="menuitem"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg><span><b>隱私與評分方法</b><small>我們的承諾</small></span></a>
           <a href="https://sectools.tw/tools?utm_source=bosucall&utm_medium=referral&utm_campaign=nav" target="_blank" rel="noopener" role="menuitem"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/></svg><span><b>更多資安工具 ↗</b><small>sectools.tw</small></span></a>
         </div>
       </div>
@@ -71,7 +90,7 @@
     <div class="header-actions">
       <button class="hdr-btn" data-elder-toggle aria-pressed="false" aria-label="長輩模式（大字）" title="長輩模式（大字）"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7V4h16v3M9 20h6M12 4v16"/></svg></button>
       <button class="hdr-btn" data-theme-toggle aria-label="切換深色／淺色" title="切換深色／淺色"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/></svg></button>
-      <a class="btn btn-sm btn-ghost only-desktop" href="#/my" data-nav="my"><svg class="i i-sm" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="5"/><path d="M20 21a8 8 0 0 0-16 0"/></svg>我的</a>
+      <a class="btn btn-sm btn-ghost only-desktop" href="/my" data-nav="my"><svg class="i i-sm" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="5"/><path d="M20 21a8 8 0 0 0-16 0"/></svg>我的</a>
       <button class="hdr-btn only-mobile" data-mobile-menu aria-label="選單"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16"/></svg></button>
     </div>
   </div>
@@ -82,21 +101,22 @@
     <div class="skel" style="height:48px;width:60%;margin:40px 0 16px"></div>
     <div class="skel" style="height:20px;width:80%;margin-bottom:28px"></div>
     <div class="skel" style="height:140px;border-radius:28px"></div>
+    <div class="boot-fail" role="alert"><p class="lead">網頁載入得比平常久，可能是網路不穩。</p><div class="row"><a class="btn" href="">重新載入</a><a class="btn btn-ghost" href="tel:165">撥打 165</a></div></div>
   </div>
-  <noscript><div class="wrap page"><h1 class="h1">無事Call</h1><p class="lead">請開啟 JavaScript 以使用無事Call。所有分析都在你的瀏覽器裡完成，不會上傳任何資料。</p></div></noscript>
+  <noscript><div class="wrap page"><p class="h3">無事Call</p><p class="lead">請開啟 JavaScript 以使用無事Call。所有分析都在你的瀏覽器裡完成，不會上傳任何資料。</p></div></noscript>
 </main>
 
 <footer class="footer">
   <div class="wrap">
     <div class="footer-grid">
       <div>
-        <a href="#/" class="logo"><img class="logo-mark" src="assets/icon.svg" alt="" width="32" height="32"><span class="logo-word">無事<b>Call</b></span></a>
+        <a href="/" class="logo"><img class="logo-mark" src="/assets/icon.svg" alt="" width="32" height="32"><span class="logo-word">無事<b>Call</b></span></a>
         <p class="small" style="margin:14px 0 0;max-width:340px">接之前，先問一下。免費、免安裝、不讀通訊錄的網頁版防詐工具。</p>
         <div class="footer-stats"><span><b id="gov-count">—</b> 筆警政署涉詐網站</span><span><b id="db-count">—</b> 筆公開審核回報</span></div>
       </div>
-      <div><h4>檢查</h4><ul><li><a href="#/">查號碼／網址</a></li><li><a href="#/msg">簡訊照妖鏡</a></li><li><a href="#/batch">批次查詢</a></li><li><a href="#/report">回報</a></li></ul></div>
-      <div><h4>學習</h4><ul><li><a href="#/intel">詐騙情報</a></li><li><a href="#/guide">詐騙手法圖鑑</a></li><li><a href="#/quiz">防詐小測驗</a></li><li><a href="#/help">被騙了怎麼辦</a></li></ul></div>
-      <div><h4>關於</h4><ul><li><a href="#/howto">手機使用教學</a></li><li><a href="#/about">隱私與評分方法</a></li><li><a href="https://github.com/stwater20/BoSuCall" target="_blank" rel="noopener">GitHub 原始碼</a></li><li><a href="https://sectools.tw/?utm_source=bosucall&utm_medium=referral&utm_campaign=footer" target="_blank" rel="noopener">sectools.tw 資安工具</a></li></ul></div>
+      <div><h4>檢查</h4><ul><li><a href="/">查號碼／網址</a></li><li><a href="/msg">簡訊照妖鏡</a></li><li><a href="/batch">批次查詢</a></li><li><a href="/report">回報</a></li></ul></div>
+      <div><h4>學習</h4><ul><li><a href="/intel">詐騙情報</a></li><li><a href="/guide">詐騙手法圖鑑</a></li><li><a href="/quiz">防詐小測驗</a></li><li><a href="/help">被騙了怎麼辦</a></li></ul></div>
+      <div><h4>關於</h4><ul><li><a href="/howto">手機使用教學</a></li><li><a href="/about">隱私與評分方法</a></li><li><a href="https://github.com/stwater20/BoSuCall" target="_blank" rel="noopener">GitHub 原始碼</a></li><li><a href="https://sectools.tw/?utm_source=bosucall&utm_medium=referral&utm_campaign=footer" target="_blank" rel="noopener">sectools.tw 資安工具</a></li></ul></div>
     </div>
     <div class="footer-bottom">
       <span>風險分數僅供參考，請以 <a href="tel:165" class="link-u">165 反詐騙專線</a> 查證為準。無事Call 與任何電信業者、來電辨識服務或政府機關無隸屬關係。</span>
@@ -106,14 +126,14 @@
 </footer>
 
 <nav class="tabbar" aria-label="分頁">
-  <a href="#/" data-nav="home"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>查詢</a>
-  <a href="#/intel" data-nav="intel"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 3v18h18"/><path d="M18 17V9M13 17V5M8 17v-3"/></svg>情報</a>
-  <a href="#/guide" data-nav="guide"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z"/><path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z"/></svg>圖鑑</a>
-  <a href="#/help" data-nav="help" class="tab-sos"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10"/><circle cx="12" cy="12" r="4"/><path d="m4.93 4.93 4.24 4.24M14.83 9.17l4.24-4.24M14.83 14.83l4.24 4.24M9.17 14.83l-4.24 4.24"/></svg>求助</a>
-  <a href="#/my" data-nav="my"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="5"/><path d="M20 21a8 8 0 0 0-16 0"/></svg>我的</a>
+  <a href="/" data-nav="home"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>查詢</a>
+  <a href="/intel" data-nav="intel"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 3v18h18"/><path d="M18 17V9M13 17V5M8 17v-3"/></svg>情報</a>
+  <a href="/guide" data-nav="guide"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z"/><path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z"/></svg>圖鑑</a>
+  <a href="/help" data-nav="help" class="tab-sos"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10"/><circle cx="12" cy="12" r="4"/><path d="m4.93 4.93 4.24 4.24M14.83 9.17l4.24-4.24M14.83 14.83l4.24 4.24M9.17 14.83l-4.24 4.24"/></svg>求助</a>
+  <a href="/my" data-nav="my"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="5"/><path d="M20 21a8 8 0 0 0-16 0"/></svg>我的</a>
 </nav>
 
 <div id="toast" role="status" aria-live="polite"></div>
-<script type="module" src="assets/js/app.js"></script>
+<script type="module" src="/assets/js/app.js"></script>
 </body>
 </html>

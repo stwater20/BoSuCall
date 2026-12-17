@@ -63,7 +63,7 @@ export function intel() {
   return {
     title: '詐騙情報中心：警政署涉詐網站統計、165 闢謠 — 無事Call',
     html: `<div class="page wrap">
-      <div class="page-head">${crumbs([['#/', '首頁'], [null, '詐騙情報']])}
+      <div class="page-head">${crumbs([['/', '首頁'], [null, '詐騙情報']])}
         <span class="kicker">${icon('chart', 'i-sm')}詐騙情報中心</span>
         <h1 class="h1">台灣詐騙情報，一頁看懂。</h1>
         <p class="lead">整理內政部警政署公開的涉詐網站與 165 闢謠資料，每天自動同步。資料更新：${fetched}</p></div>
@@ -85,11 +85,11 @@ export function intel() {
         <section class="card"><div class="card-head"><h2>${icon('siren')}最新一批停止解析</h2><span class="count">${esc(s.latestMonth || '')}</span></div>
           <ul class="plain ticker">${s.recent.map(([h, n]) => `<li><span>${esc(defang(h))}</span><span>${esc(n)}</span></li>`).join('')}</ul>
           <p class="tiny faint" style="margin:12px 0 0">網址已改成 [.] 格式，無法直接點開。</p>
-          <a class="btn btn-soft btn-sm" style="margin-top:12px" href="#/" data-focus-check>${icon('link', 'i-sm')}檢查一個網址</a></section>
+          <a class="btn btn-soft btn-sm" style="margin-top:12px" href="/" data-focus-check>${icon('link', 'i-sm')}檢查一個網址</a></section>
         <section class="card"><div class="card-head"><h2>${icon('phoneIn')}高風險國碼</h2></div>
           <div class="table-wrap" style="max-height:380px;overflow:auto"><table class="table"><thead><tr><th>國碼</th><th>國家／地區</th><th>風險</th></tr></thead><tbody>
           <tr class="lv-danger"><td class="tnum"><b>+422 等</b></td><td>不存在的國碼<div class="tiny faint">來電顯示一定被竄改</div></td><td>${badge('danger', '極高')}</td></tr>
-          ${risky.map(([cc, c]) => `<tr><td class="tnum"><a class="link" href="#/n/${enc('+' + cc + '12345678')}">+${cc}</a></td><td>${esc(c.name)}${c.note ? `<div class="tiny faint">${esc(c.note)}</div>` : ''}</td><td>${badge(c.risk >= 3 ? 'danger' : 'warn', c.risk >= 3 ? '很高' : '高')}</td></tr>`).join('')}
+          ${risky.map(([cc, c]) => `<tr><td class="tnum"><a class="link" href="/n/${enc('+' + cc + '12345678')}">+${cc}</a></td><td>${esc(c.name)}${c.note ? `<div class="tiny faint">${esc(c.note)}</div>` : ''}</td><td>${badge(c.risk >= 3 ? 'danger' : 'warn', c.risk >= 3 ? '很高' : '高')}</td></tr>`).join('')}
           </tbody></table></div></section>
       </div>`}
       ${rumors.length ? `<section class="card" style="margin-top:16px"><div class="card-head"><h2>${icon('info')}165 詐騙闢謠</h2><span class="count">${rumors.length}</span></div>

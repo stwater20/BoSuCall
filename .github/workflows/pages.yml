@@ -2,7 +2,7 @@ name: Test, sync data & deploy
 
 on:
   push:
-    branches: [main, claude/blissful-planck-ahi9zo]
+    branches: [main]
   issues:
     types: [labeled, unlabeled, edited, closed, reopened]
   schedule:
@@ -45,10 +45,11 @@ jobs:
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add data/
           git diff --cached --quiet || (git commit -m "chore(data): 同步政府開放資料與社群回報" && git push)
-      - name: Prepare site
+      - name: Build site (prerender pages for SEO)
         run: |
           mkdir -p _site
-          cp -R index.html 404.html CNAME robots.txt sitemap.xml manifest.webmanifest sw.js assets data _site/
+          cp -R index.html CNAME robots.txt manifest.webmanifest sw.js assets data _site/
+          node scripts/prerender.mjs _site
           touch _site/.nojekyll
       - uses: actions/upload-pages-artifact@v3
         with:

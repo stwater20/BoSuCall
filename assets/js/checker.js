@@ -1,5 +1,5 @@
 // 核心輸入框：一個框搞定電話、簡訊、網址、LINE ID（自動判斷）
-import { $, $$, esc, icon, toast, sheet, enc, phoneLevel } from './ui.js';
+import { $, $$, esc, icon, toast, sheet, enc, phoneLevel, nav } from './ui.js';
 import { detect } from './detect.js';
 import { parseNumber, sanitize } from './numbering.js';
 import { analyze } from './engine.js';
@@ -18,13 +18,13 @@ export function checkerHTML({ mode = 'auto', value = '', autofocus = false } = {
   const m = MODES[mode] || MODES.auto;
   return `<form class="checker" data-checker data-mode="${mode}" autocomplete="off">
     <div class="checker-tabs">
-      <div class="seg" role="tablist" aria-label="檢查類型">${Object.entries(MODES).map(([k, v]) => `<button type="button" role="tab" data-mode="${k}" aria-selected="${k === mode}">${icon(v.icon)}<span>${v.label}</span></button>`).join('')}</div>
+      <div class="seg" role="group" aria-label="檢查類型">${Object.entries(MODES).map(([k, v]) => `<button type="button" data-mode="${k}" aria-pressed="${k === mode}">${icon(v.icon)}<span>${v.label}</span></button>`).join('')}</div>
       <span class="hint tiny faint only-desktop">按 <kbd>/</kbd> 快速輸入</span>
     </div>
     <div class="checker-box">
       <span class="ci">${icon('search')}</span>
       <textarea class="checker-input" name="q" rows="1" inputmode="${m.im}" enterkeyhint="search" spellcheck="false" placeholder="${esc(phOf(m))}" aria-label="${esc(m.ph)}" ${autofocus ? 'data-autofocus' : ''}>${esc(value)}</textarea>
-      <div class="checker-actions"><button class="btn btn-brand checker-go" type="submit">${icon('arrow')}<span class="lbl">檢查</span></button></div>
+      <div class="checker-actions"><button class="btn btn-brand checker-go" type="submit" aria-label="檢查">${icon('arrow')}<span class="lbl">檢查</span></button></div>
     </div>
     <div class="checker-foot">
       <div class="checker-preview" aria-live="polite"></div>
@@ -44,10 +44,10 @@ export function go(raw, mode = 'auto') {
     d = mode === 'phone' ? { type: 'phone', value: sanitize(v) } : mode === 'url' ? { type: 'url', value: v } : mode === 'line' ? { type: 'line', value: detect('line:' + v.replace(/^line\s*(id)?\s*[:：]?\s*/i, '')).value } : { type: 'message', value: v };
   }
   switch (d.type) {
-    case 'phone': location.hash = '#/n/' + enc(d.value); break;
-    case 'url': location.hash = '#/u/' + enc(d.value); break;
-    case 'line': location.hash = '#/line/' + enc(d.value); break;
-    case 'message': sessionStorage.setItem('bsc:msg', d.value); if (location.hash === '#/msg') window.dispatchEvent(new HashChangeEvent('hashchange')); else location.hash = '#/msg'; break;
+    case 'phone': nav('/n/' + enc(d.value)); break;
+    case 'url': nav('/u/' + enc(d.value)); break;
+    case 'line': nav('/line/' + enc(d.value)); break;
+    case 'message': sessionStorage.setItem('bsc:msg', d.value); nav('/msg/'); break;
     default: toast('請先輸入要檢查的內容', 'info');
   }
 }
@@ -73,13 +73,13 @@ export function bindChecker(root = document) {
     const t = form.q;
     const setMode = (mode) => {
       form.dataset.mode = mode; const m = MODES[mode];
-      $$('[role=tab]', form).forEach((b) => b.setAttribute('aria-selected', b.dataset.mode === mode));
+      $$('.seg [data-mode]', form).forEach((b) => b.setAttribute('aria-pressed', b.dataset.mode === mode));
       t.placeholder = phOf(m); t.setAttribute('aria-label', m.ph); t.inputMode = m.im;
       t.enterKeyHint = mode === 'message' ? 'enter' : 'search';
       preview(form); t.focus();
     };
     form.addEventListener('click', async (e) => {
-      const tab = e.target.closest('[role=tab]'); if (tab) return setMode(tab.dataset.mode);
+      const tab = e.target.closest('.seg [data-mode]'); if (tab) return setMode(tab.dataset.mode);
       if (e.target.closest('[data-paste]')) {
         try {
           const txt = await navigator.clipboard.readText();

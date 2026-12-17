@@ -10,7 +10,7 @@ const EXAMPLES = [
   ['+422 123 4567', '不存在的國碼', 'danger'], ['0204-123-456', '付費語音', 'warn'], ['+855 12 345 678', '柬埔寨', 'warn'],
   ['shopee-tw.top/refund', '假蝦皮網址', 'danger'], ['@invest888', 'LINE 投資群組', 'warn'], ['165', '反詐騙專線', 'safe'],
 ];
-const exHref = (q) => (/^\+?[\d\s-]+$/.test(q) ? '#/n/' + enc(q.replace(/[\s-]/g, '')) : q.startsWith('@') ? '#/line/' + enc(q) : '#/u/' + enc(q));
+const exHref = (q) => (/^\+?[\d\s-]+$/.test(q) ? '/n/' + enc(q.replace(/[\s-]/g, '')) : q.startsWith('@') ? '/line/' + enc(q) : '/u/' + enc(q));
 
 function phoneMock() {
   const scenes = [['+422 123 4567', '未知來電'], ['0204-123-456', '台灣'], ['165', '反詐騙諮詢專線']].map(([n, sub]) => {
@@ -30,6 +30,7 @@ function phoneMock() {
     </div></div>
     <div class="float-card fc-1"><span class="ico-tile">${icon('database')}</span><div><b>${fmt(db.govMeta?._meta?.count || 0)} 筆</b><small>警政署涉詐網站</small></div></div>
     <div class="float-card fc-2"><span class="ico-tile t-ink">${icon('eyeOff')}</span><div><b>不讀通訊錄</b><small>分析只在你的手機</small></div></div>
+    <div class="float-card fc-3"><span class="ico-tile t-warn">${icon('message')}</span><div><b>3 個可疑字句</b><small>「解除分期」「立即」…</small></div></div>
   </div>`;
 }
 
@@ -51,10 +52,41 @@ function startMock(root) {
   if (!matchMedia('(prefers-reduced-motion: reduce)').matches) setTimeout(tick, 3600);
 }
 
+// ---------- 功能卡片裡的小插圖（純 HTML/CSS，跟著主題變色） ----------
+function miniCalls() {
+  const rows = [['+422 123 4567', '不存在的國碼'], ['+855 12 345 678', '柬埔寨・國際來電'], ['165', '反詐騙諮詢專線']].map(([n, sub]) => {
+    const r = analyze(n, db);
+    return `<div class="mc-row lv-${r.verdict.level}"><span class="mc-av">${icon(r.verdict.level === 'safe' ? 'shieldCheck' : 'phoneIn')}</span><div class="grow"><b>${esc(r.parsed.display)}</b><small>${esc(sub)}</small></div><span class="mc-score">${r.score}</span></div>`;
+  });
+  return `<div class="mini mini-calls" aria-hidden="true">${rows.join('')}</div>`;
+}
+function miniSms() {
+  return `<div class="mini mini-sms" aria-hidden="true"><div class="ms-bubble"><small>簡訊・+886 9XX XXX XXX</small>【蝦皮購物】您的訂單被誤設為<mark class="lv-danger">分期付款</mark>，將<mark class="lv-warn">每月自動扣款</mark>，請<mark class="lv-warn">立即</mark>聯繫客服解除：<u>shopee-tw.top</u></div>
+    <div class="ms-tags"><span class="lv-danger">${icon('alert', 'i-sm')}解除分期</span><span class="lv-warn">${icon('clock', 'i-sm')}製造急迫</span><span class="lv-danger">${icon('link', 'i-sm')}假冒品牌網址</span></div></div>`;
+}
+function miniUrl() {
+  return `<div class="mini mini-url" aria-hidden="true"><div class="mu-bar">${icon('lock', 'i-sm')}<span><span class="mu-dim">shopee.tw.</span><span class="mu-real">refund.top</span><span class="mu-dim">/login</span></span></div>
+    <div class="mu-note"><span class="mu-arrow"></span>這段才是真正的網域</div></div>`;
+}
+function miniLine() {
+  return `<div class="mini mini-line" aria-hidden="true"><div class="ml-head"><span class="ml-av">股</span><div class="grow"><b>@invest888</b><small>股市飆股老師・VIP 群</small></div></div>
+    <div class="ml-msg">加入群組，老師每天報明牌，保證獲利 30%</div><div class="ml-flag lv-warn">${icon('alert', 'i-sm')}投資群常見帳號特徵</div></div>`;
+}
+function miniQr() {
+  // 固定的「看起來像 QR」圖樣（裝飾用，不是真的 QR code）
+  const n = 21; const fin = (x, y) => (x < 8 && y < 8) || (x > n - 9 && y < 8) || (x < 8 && y > n - 9);
+  const on = (x, y) => ((Math.imul(x + 3, 2654435761) ^ Math.imul(y + 7, 40503)) >>> 7) % 9 < 4;
+  let cells = '';
+  for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) if (!fin(x, y) && on(x, y)) cells += `M${x} ${y}h1v1h-1z`;
+  const f = (x, y) => `<rect x="${x + .5}" y="${y + .5}" width="6" height="6" rx="1.2" fill="none" stroke="currentColor"/><rect x="${x + 2}" y="${y + 2}" width="3" height="3" rx=".6"/>`;
+  return `<div class="mini mini-qr" aria-hidden="true"><div class="mq-frame"><svg viewBox="0 0 ${n} ${n}" fill="currentColor"><path d="${cells}"/>${f(0, 0)}${f(n - 7, 0)}${f(0, n - 7)}</svg><i class="mq-line"></i></div>
+    <div class="mq-out"><small>掃到的網址</small><b>parking-pay.cc</b><span class="lv-danger">${icon('alert', 'i-sm')}先別打開</span></div></div>`;
+}
+
 function recent() {
   const h = store.get('history', []).filter((x) => x.type !== 'message').slice(0, 6);
   if (!h.length) return '';
-  const href = (x) => ({ url: '#/u/', line: '#/line/' }[x.type] || '#/n/') + enc(x.key);
+  const href = (x) => ({ url: '/u/', line: '/line/' }[x.type] || '/n/') + enc(x.key);
   return `<div class="examples" style="margin-top:12px"><span>${icon('history', 'i-sm')} 最近</span>${h.map((x) => `<a class="ex lv-${x.level || phoneLevel(x.score)}" href="${href(x)}"><i></i><b>${esc(x.display)}</b></a>`).join('')}</div>`;
 }
 
@@ -94,11 +126,11 @@ export function home() {
     <div class="section-head center reveal"><span class="kicker">${icon('sparkles', 'i-sm')}一個入口</span><h2 class="h2">不只電話。可疑的東西，貼上就查。</h2>
       <p class="lead">詐騙早就不只是一通電話。無事Call 自動判斷你貼的是號碼、簡訊、網址還是 LINE ID，交給對應的分析引擎。</p></div>
     <div class="bento">
-      <a class="card feature b-wide reveal" href="#/n/+4221234567"><span class="ico-tile">${icon('phone')}</span><h3>陌生來電</h3><p>依台灣電信編碼規則、國碼與號段分析，沒人回報過的號碼也能判斷。不存在的國碼、付費語音、偽裝成 +886，一眼看穿。</p><span class="more">查號碼 ${icon('arrow', 'i-sm')}</span></a>
-      <a class="card feature b-wide reveal" href="#/msg"><span class="ico-tile t-warn">${icon('message')}</span><h3>簡訊／訊息照妖鏡</h3><p>辨識「解除分期」「監管帳戶」「保證獲利」等 19 類話術，直接在原文標出可疑字句，連結與電話自動拆出來檢查。</p><span class="more">貼上簡訊 ${icon('arrow', 'i-sm')}</span></a>
-      <a class="card feature reveal" href="#/u/${enc('https://shopee-tw.top/refund')}"><span class="ico-tile t-danger">${icon('link')}</span><h3>網址檢查</h3><p>比對 ${fmt(gm?._meta?.count || 0)} 筆警政署停止解析的涉詐網站，加上假冒品牌、短網址、怪網域偵測。</p><span class="more">檢查網址 ${icon('arrow', 'i-sm')}</span></a>
-      <a class="card feature reveal" href="#/line/${enc('@invest888')}"><span class="ico-tile t-blue">${icon('chat')}</span><h3>LINE ID</h3><p>投資老師、假客服、假交友帳號有固定的長相。看帳號名稱就能提醒你哪裡不對。</p><span class="more">查 LINE ${icon('arrow', 'i-sm')}</span></a>
-      <button class="card feature reveal" data-open-qr style="text-align:left;cursor:pointer;font:inherit;color:inherit"><span class="ico-tile t-violet">${icon('qr')}</span><h3>QR Code</h3><p>停車單、貼紙上的 QR Code 可能被換掉。先掃描、看清楚網址，再決定要不要開。</p><span class="more">掃描 ${icon('arrow', 'i-sm')}</span></button>
+      <a class="card feature b-wide reveal" href="/n/+4221234567">${miniCalls()}<h3><span class="ico-tile">${icon('phone')}</span>陌生來電</h3><p>依台灣電信編碼規則、國碼與號段分析，沒人回報過的號碼也能判斷。不存在的國碼、付費語音、偽裝成 +886，一眼看穿。</p><span class="more">查號碼 ${icon('arrow', 'i-sm')}</span></a>
+      <a class="card feature b-wide reveal" href="/msg">${miniSms()}<h3><span class="ico-tile t-warn">${icon('message')}</span>簡訊／訊息照妖鏡</h3><p>辨識「解除分期」「監管帳戶」「保證獲利」等 19 類話術，直接在原文標出可疑字句，連結與電話自動拆出來檢查。</p><span class="more">貼上簡訊 ${icon('arrow', 'i-sm')}</span></a>
+      <a class="card feature reveal" href="/u/${enc('https://shopee.tw.refund.top/login')}">${miniUrl()}<h3><span class="ico-tile t-danger">${icon('link')}</span>網址檢查</h3><p>比對 ${fmt(gm?._meta?.count || 0)} 筆警政署停止解析的涉詐網站，加上假冒品牌、短網址、怪網域偵測。</p><span class="more">檢查網址 ${icon('arrow', 'i-sm')}</span></a>
+      <a class="card feature reveal" href="/line/${enc('@invest888')}">${miniLine()}<h3><span class="ico-tile t-blue">${icon('chat')}</span>LINE ID</h3><p>投資老師、假客服、假交友帳號有固定的長相。看帳號名稱就能提醒你哪裡不對。</p><span class="more">查 LINE ${icon('arrow', 'i-sm')}</span></a>
+      <button class="card feature reveal" data-open-qr>${miniQr()}<h3><span class="ico-tile t-violet">${icon('qr')}</span>QR Code</h3><p>停車單、貼紙上的 QR Code 可能被換掉。先掃描、看清楚網址，再決定要不要開。</p><span class="more">掃描 ${icon('arrow', 'i-sm')}</span></button>
     </div>
   </div>
 </section>
@@ -108,7 +140,7 @@ export function home() {
     <div class="section-head reveal" style="margin:0"><span class="kicker">${icon('activity', 'i-sm')}可解釋的風險分數</span>
       <h2 class="h2">不是黑箱標籤。<br>每一分，都講理由。</h2>
       <p class="lead">別的 App 只告訴你「疑似詐騙」。無事Call 把加分、扣分的原因一條條列出來，你可以自己判斷，也能拿去跟爸媽解釋為什麼不要接。</p>
-      <div class="row" style="margin-top:8px"><a class="btn" href="#/about#method">看評分方法 ${icon('arrow', 'i-sm')}</a><a class="btn btn-ghost" href="#/n/${enc(demo.key)}">看完整結果</a></div>
+      <div class="row" style="margin-top:8px"><a class="btn" href="/about#method">看評分方法 ${icon('arrow', 'i-sm')}</a><a class="btn btn-ghost" href="/n/${enc(demo.key)}">看完整結果</a></div>
     </div>
     <div class="card demo-card reveal lv-${demo.verdict.level}">
       <div class="row" style="gap:18px;margin-bottom:10px">${gauge(demo.score, demo.verdict.level, { size: 'gauge-sm' })}
@@ -124,7 +156,7 @@ export function home() {
     <div class="row-between reveal" style="margin-bottom:28px;align-items:end">
       <div class="section-head" style="margin:0"><span class="kicker">${icon('chart', 'i-sm')}詐騙情報</span><h2 class="h2">官方資料，每天自動同步。</h2>
         <p class="lead">警政署每個月停止解析上萬個涉詐網站。這些資料原本躺在開放平臺上，現在你貼網址就能比對。</p></div>
-      <a class="btn btn-ghost" href="#/intel">進入情報中心 ${icon('arrow', 'i-sm')}</a>
+      <a class="btn btn-ghost" href="/intel">進入情報中心 ${icon('arrow', 'i-sm')}</a>
     </div>
     <div class="grid g4 reveal" style="margin-bottom:16px">
       <div class="card kpi"><span class="kpi-v" data-count="${gm?._meta?.count || 0}">0</span><span class="kpi-l">涉詐網站已停止解析</span><span class="kpi-s">警政署刑事警察局</span></div>
@@ -141,7 +173,7 @@ export function home() {
     <div class="row-between reveal" style="margin-bottom:28px;align-items:end">
       <div class="section-head" style="margin:0"><span class="kicker">${icon('book', 'i-sm')}詐騙手法圖鑑</span><h2 class="h2">知道套路，就不會上當。</h2>
         <p class="lead">${GUIDE.length} 種台灣最常見的詐騙：他們會怎麼說、破綻在哪、你該怎麼做。</p></div>
-      <a class="btn btn-ghost" href="#/guide">看全部 ${icon('arrow', 'i-sm')}</a>
+      <a class="btn btn-ghost" href="/guide">看全部 ${icon('arrow', 'i-sm')}</a>
     </div>
     <div class="grid g3">${GUIDE.slice(0, 6).map(guideCard).join('')}</div>
   </div>
@@ -170,9 +202,9 @@ export function home() {
   <div class="wrap">
     <div class="section-head center reveal"><span class="kicker">${icon('alert', 'i-sm')}三個絕對規則</span><h2 class="h2">記住這三條，擋掉九成詐騙。</h2></div>
     <ol class="rules-big reveal">
-      <li><b>政府、警察、銀行不會用 + 開頭的號碼打給你</b><p>也不會用電話辦案、要你轉帳到「監管帳戶」。</p></li>
-      <li><b>ATM 沒有「解除分期」，驗證碼不給任何人</b><p>要你去 ATM 操作、或報驗證碼的，一律是詐騙。</p></li>
-      <li><b>一聽、二掛、三查證</b><p>掛斷後自己撥 <a href="tel:165">165</a> 或官方電話，不要在通話中被轉接。</p></li>
+      <li><span class="wm" aria-hidden="true">${icon('globe')}</span><b>政府、警察、銀行不會用 + 開頭的號碼打給你</b><p>也不會用電話辦案、要你轉帳到「監管帳戶」。</p></li>
+      <li><span class="wm" aria-hidden="true">${icon('key')}</span><b>ATM 沒有「解除分期」，驗證碼不給任何人</b><p>要你去 ATM 操作、或報驗證碼的，一律是詐騙。</p></li>
+      <li><span class="wm" aria-hidden="true">${icon('phone')}</span><b>一聽、二掛、三查證</b><p>掛斷後自己撥 <a href="tel:165">165</a> 或官方電話，不要在通話中被轉接。</p></li>
     </ol>
   </div>
 </section>
@@ -188,7 +220,7 @@ export function home() {
   <div class="wrap stack" style="--gap:16px">
     <div class="cta-band reveal">
       <div><h2 class="h2">加到主畫面，<br class="only-mobile">像 App 一樣用。</h2><p>不用下載、不佔空間。接到陌生來電，一點就開。也很適合幫爸媽設定。</p></div>
-      <div class="row"><button class="btn btn-lg" data-install>${icon('download')}加到主畫面</button><a class="btn btn-lg btn-ghost" style="--b-bg:transparent;--b-fg:var(--ink-text);--b-bd:rgba(255,255,255,.25)" href="#/howto">手機教學</a></div>
+      <div class="row"><button class="btn btn-lg" data-install>${icon('download')}加到主畫面</button><a class="btn btn-lg btn-ghost" style="--b-bg:transparent;--b-fg:var(--ink-text);--b-bd:rgba(255,255,255,.25)" href="/howto">手機教學</a></div>
     </div>
     ${sectoolsCard('home', '還想要更多免費資安工具？', 'SecTools.tw：免費線上資安工具、資安教學、防詐演練，免安裝、不用註冊')}
   </div>
@@ -198,7 +230,7 @@ export function home() {
 }
 
 export function guideCard(g) {
-  return `<a class="card guide-card reveal" href="#/guide/${g.id}">
+  return `<a class="card guide-card reveal lv-${g.lv}" href="/guide/${g.id}"><span class="wm" aria-hidden="true">${icon(g.icon)}</span>
     <div class="row-between"><span class="ico-tile ${g.lv === 'danger' ? 't-danger' : g.lv === 'warn' ? 't-warn' : ''}">${icon(g.icon)}</span>${badge(g.lv, g.lv === 'danger' ? '常見・損失大' : g.lv === 'warn' ? '常見' : '留意')}</div>
     <h3>${esc(g.title)}</h3><p>${esc(g.short)}</p>
     <div class="meta">${g.channels.map((c) => `<span class="tag">${icon(CHANNEL[c][0], 'i-sm')}${CHANNEL[c][1]}</span>`).join('')}</div></a>`;

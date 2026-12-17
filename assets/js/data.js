@@ -8,11 +8,11 @@ export const db = {
   get local() { return store.get('reports', []); },
 };
 
-const getJSON = (u, opt = {}) => fetch(u, { cache: 'no-cache', ...opt }).then((r) => (r.ok ? r.json() : null)).catch(() => null);
+const getJSON = (u, opt = {}) => fetch(u, opt).then((r) => (r.ok ? r.json() : null)).catch(() => null);
 
 export async function loadData() {
   const [known, reports, govMeta, rumors] = await Promise.all([
-    getJSON('data/known.json'), getJSON('data/reports.json'), getJSON('data/gov/meta.json'), getJSON('data/gov-rumors.json'),
+    getJSON('/data/known.json'), getJSON('/data/reports.json'), getJSON('/data/gov/meta.json'), getJSON('/data/gov-rumors.json'),
   ]);
   db.known = known || {}; db.reports = reports || {}; db.govMeta = govMeta; db.rumors = rumors; db.ready = true;
   setGovDomains({ items: [] });
@@ -27,7 +27,7 @@ export async function ensureGov(hosts) {
   for (const h of hosts) for (const c of govCandidates(h)) shards.add(govShard(c));
   await Promise.all([...shards].filter((s) => !loaded.has(s)).map((s) => {
     if (!inflight.has(s)) {
-      inflight.set(s, fetch(`data/gov/d/${s}.json`).then((r) => (r.ok ? r.json() : [])).catch(() => []).then((items) => {
+      inflight.set(s, fetch(`/data/gov/d/${s}.json`).then((r) => (r.ok ? r.json() : [])).catch(() => []).then((items) => {
         mergeGovDomains(items); loaded.add(s); inflight.delete(s);
       }));
     }

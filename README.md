@@ -31,14 +31,27 @@
 
 政府沒有公開「詐騙電話號碼」資料集，涉詐 LINE ID 資料集（78432）也已下架，所以電話與 LINE 以規則判斷加上社群回報為主。
 
+競品分析、優勢與 SEO 策略：[docs/competitive-analysis.md](docs/competitive-analysis.md)
+
 ## 開發
 
 ```bash
-npm run dev     # http://localhost:8000
-npm test        # 單元測試（Node 20+）
+npm run dev       # 開發：http://localhost:8000（任何路徑都回到 App，模擬 GitHub Pages）
+npm run preview   # 產生正式版（含預先產生的 SEO 頁面）到 _site/ 並啟動
+npm test          # 單元測試（Node 20+）
 ```
 
-不需要建置工具，原生 ES Modules。
+不需要打包工具，原生 ES Modules。部署時 `scripts/prerender.mjs` 會在 Node 裡執行同一份頁面程式，替每個內容頁產生完整 HTML。
+
+## 網址與 SEO
+
+| 網址 | 內容 | 搜尋引擎 |
+|---|---|---|
+| `/`、`/intel/`、`/guide/`、`/guide/<手法>/`、`/help/`、`/help/<情況>/`、`/msg/`、`/quiz/`、`/howto/`、`/batch/`、`/about/` | 部署時預先產生 HTML（獨立標題、描述、canonical、OG、結構化資料） | 收錄，列在 sitemap.xml |
+| `/n/<電話>`、`/u/<網址>`、`/line/<ID>`、`/my/`、`/report/` | 由 404.html 載入 App 後在瀏覽器產生 | noindex |
+| `/?n=`、`/?u=`、`/?line=` | 分享用連結（連結預覽拿到正常的首頁回應），開啟後轉到結果頁 | — |
+
+舊版 `#/…` 網址會自動轉成新網址。
 
 ## 架構
 
@@ -60,6 +73,8 @@ data/known.json            已查核官方號碼
 data/reports.json          社群回報（自動產生）
 scripts/fetch-gov.mjs      data.gov.tw → data/gov/
 scripts/build-reports.mjs  verified Issues → reports.json
+scripts/prerender.mjs      產生內容頁 HTML、404.html、sitemap.xml
+scripts/serve.py           本機開發伺服器
 .github/workflows/pages.yml  測試 → 同步資料 → 部署 GitHub Pages
 ```
 
@@ -67,7 +82,7 @@ scripts/build-reports.mjs  verified Issues → reports.json
 
 GitHub Pages（Actions 部署）＋自訂網域 `bosucall.sectools.tw`（Cloudflare DNS：`bosucall` CNAME `stwater20.github.io`）。
 
-`pages.yml` 會在 push、每天排程、Issue 加上 `verified` 標籤時執行：跑測試 → 同步政府資料與社群回報並 commit → 部署。
+`pages.yml` 會在 push 到 `main`、每天排程、Issue 加上 `verified` 標籤時執行：跑測試 → 同步政府資料與社群回報並 commit → 預先產生頁面 → 部署。
 
 ## 社群回報審核流程
 

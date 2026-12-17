@@ -2,7 +2,7 @@ import { icon, esc, enc, fmt, gauge, signalList, todoList, badge, crumbs, empty,
 import { checkerHTML, bindChecker } from '../checker.js';
 import { analyze, CATEGORIES } from '../engine.js';
 import { parseNumber, sanitize, toKey } from '../numbering.js';
-import { analyzeText, analyzeUrl, analyzeLine, extractUrls, defang } from '../scan.js';
+import { analyzeText, analyzeUrl, analyzeLine, extractUrls, defang, RULE_CATS } from '../scan.js';
 import { hostOfUrl, detect } from '../detect.js';
 import { db, ensureGov, reportsFor } from '../data.js';
 import { store, pushHistory } from '../store.js';
@@ -18,8 +18,8 @@ function communityCard(key, reports, target) {
   return `<section class="card"><div class="card-head"><h2>${icon('users')}社群回報</h2><span class="count">${reports.length} 則</span></div>
     ${rows.length ? `<div class="bars">${rows.map(([k, n]) => `<div class="bar-row lv-${scam(k) ? 'danger' : ['safe', 'business', 'delivery'].includes(k) ? 'safe' : 'warn'}"><span>${esc(CATEGORIES[k] || k)}</span><div class="bar-track"><i style="width:${(n / max) * 100}%"></i></div><b>${n}</b></div>`).join('')}</div>
       <ul class="notes">${reports.filter((r) => r.note).slice(0, 6).map((r) => `<li><span class="tiny faint">${esc((r.date || '').slice(0, 10))}${r.local ? '・你的回報' : r.source ? `・<a href="${esc(r.source)}" target="_blank" rel="noopener">公開審核紀錄</a>` : ''}</span>${esc(r.note)}</li>`).join('')}</ul>
-      <a class="btn btn-soft btn-sm" style="margin-top:14px" href="#/report/${enc(target)}">${icon('flag', 'i-sm')}我也要回報</a>`
-    : empty('users', '還沒有人回報', '我們不會編造查詢次數或假留言。如果它找上你，你可以成為第一個回報的人。', `<a class="btn btn-sm" href="#/report/${enc(target)}">${icon('flag', 'i-sm')}成為第一個回報者</a>`)}
+      <a class="btn btn-soft btn-sm" style="margin-top:14px" href="/report/${enc(target)}">${icon('flag', 'i-sm')}我也要回報</a>`
+    : empty('users', '還沒有人回報', '我們不會編造查詢次數或假留言。如果它找上你，你可以成為第一個回報的人。', `<a class="btn btn-sm" href="/report/${enc(target)}">${icon('flag', 'i-sm')}成為第一個回報者</a>`)}
   </section>`;
 }
 
@@ -38,8 +38,8 @@ const TODO = {
     safe: [[true, '看起來是正常或官方號碼。'], [false, '但來電顯示可以被竄改：<b>只要被要求轉帳，就掛斷查證</b>。']],
   },
   url: {
-    danger: [[false, '<b>不要打開這個網址</b>，也不要轉傳給別人。'], [false, '已經輸入帳密、信用卡？立刻到<a href="#/help/link">緊急處理</a>。'], [true, '回報網址，並撥 <a href="tel:165">165</a> 檢舉。']],
-    warn: [[false, '<b>建議不要打開。</b>'], [true, '改從官方 App 或自己輸入官網網址。'], [true, '已輸入資料請看<a href="#/help/link">緊急處理</a>。']],
+    danger: [[false, '<b>不要打開這個網址</b>，也不要轉傳給別人。'], [false, '已經輸入帳密、信用卡？立刻到<a href="/help/link">緊急處理</a>。'], [true, '回報網址，並撥 <a href="tel:165">165</a> 檢舉。']],
+    warn: [[false, '<b>建議不要打開。</b>'], [true, '改從官方 App 或自己輸入官網網址。'], [true, '已輸入資料請看<a href="/help/link">緊急處理</a>。']],
     caution: [[true, '確認網址拼字和官方網域完全一樣。'], [false, '不要在這個網站輸入帳密或卡號。'], [true, '從官方 App 或書籤進入比較安全。']],
     safe: [[true, '沒有發現明顯異常。'], [false, '仍建議不要從簡訊點連結：<b>從官方 App 或自己輸入網址</b>最安全。']],
   },
@@ -75,11 +75,11 @@ export function number(raw) {
   return {
     title: `${p.display} 是誰打來的？風險 ${res.score}/100 — 無事Call`,
     html: `<div class="page wrap">
-      ${crumbs([['#/', '首頁'], [null, '電話號碼']])}
+      ${crumbs([['/', '首頁'], [null, '電話號碼']])}
       <div style="height:14px"></div>
       ${verdictBlock({
         level: v.level, score: res.score, label: v.label, kicker: '電話號碼', title: p.display, meta, advice: esc(v.advice),
-        actions: `<a class="btn" href="#/report/${enc(res.key)}">${icon('flag')}回報這個號碼</a>
+        actions: `<a class="btn" href="/report/${enc(res.key)}">${icon('flag')}回報這個號碼</a>
           <button class="btn ${blocked ? 'btn-on' : 'btn-ghost'}" data-block="${esc(res.key)}" data-display="${esc(p.display)}">${icon('ban')}${blocked ? '已封鎖' : '加入封鎖'}</button>
           ${shareBtn('phone')}`,
       })}
@@ -145,14 +145,14 @@ export async function url(raw) {
   return {
     title: `${host || raw} 安全嗎？網址檢查 — 無事Call`,
     html: `<div class="page wrap">
-      ${crumbs([['#/', '首頁'], [null, '網址檢查']])}
+      ${crumbs([['/', '首頁'], [null, '網址檢查']])}
       <div style="height:14px"></div>
       ${verdictBlock({
         level, score: r.gov ? 100 : r.score, label, kicker: '網址', title: host || raw,
         meta: `<span>${icon('link')}<span class="mono">${esc(defang(raw).slice(0, 60))}</span></span>`,
         extra: r.gov ? `<div class="gov-banner">${icon('siren')}<div><b>命中警政署「遭停止解析涉詐網站」清單</b><div class="small muted">${esc(r.gov.host)}${r.gov.n ? '・' + esc(r.gov.n) : ''}　資料來源：政府資料開放平臺 #176455</div></div></div>` : '',
         advice,
-        actions: `<a class="btn" href="#/report/${enc('url:' + (host || raw))}">${icon('flag')}回報網址</a>
+        actions: `<a class="btn" href="/report/${enc('url:' + (host || raw))}">${icon('flag')}回報網址</a>
           <button class="btn btn-ghost" data-copy="${esc(defang(raw))}" data-copy-msg="已複製安全格式（不能直接點開）">${icon('copy')}複製安全格式</button>${shareBtn('url')}`,
       })}
       <div class="split" style="margin-top:20px">
@@ -206,9 +206,9 @@ export function message() {
   return {
     title: '簡訊／訊息照妖鏡 — 無事Call',
     html: `<div class="page wrap">
-      <div class="page-head">${crumbs([['#/', '首頁'], [null, '簡訊照妖鏡']])}<h1 class="h1">簡訊／訊息照妖鏡</h1>
+      <div class="page-head">${crumbs([['/', '首頁'], [null, '簡訊照妖鏡']])}<h1 class="h1">簡訊／訊息照妖鏡</h1>
         <p class="lead">把可疑的簡訊、LINE 訊息、Email 整段貼上。內容只在你的瀏覽器分析，不會上傳。</p></div>
-      <section class="card" style="margin-top:12px">
+      <section class="card msg-input" style="margin-top:12px">
         <form data-msg class="form">
           <textarea class="textarea" name="t" rows="6" placeholder="例如：【中華郵政】您的包裹因地址不完整無法投遞，請點擊連結更新…" required>${esc(pending)}</textarea>
           <div class="row-between"><div class="row">${SAMPLES.map(([l], i) => `<button type="button" class="tool-btn" data-sample="${i}">${esc(l)}</button>`).join('')}</div>
@@ -216,6 +216,21 @@ export function message() {
         </form>
       </section>
       <div id="msg-out" aria-live="polite"></div>
+      <div class="msg-empty">
+        <section class="section-tight" style="padding-bottom:0">
+          <div class="card-head" style="margin-bottom:14px"><h2 class="h3">${icon('sparkles')}照妖鏡會檢查這些</h2><span class="tiny faint">${RULE_CATS.length} 類話術＋網址＋電話</span></div>
+          <div class="cat-cloud">${RULE_CATS.map((c) => `<span>${esc(c)}</span>`).join('')}<span class="cc-extra">${icon('link', 'i-sm')}比對 ${fmt(db.govMeta?._meta?.count || 0)} 筆涉詐網站</span><span class="cc-extra">${icon('phone', 'i-sm')}拆出電話分析</span></div>
+        </section>
+        <section class="section-tight" style="padding-bottom:0">
+          <h2 class="h3" style="margin-bottom:14px">從手機檢查一則簡訊</h2>
+          <ol class="how3">
+            <li><span class="ico-tile">${icon('copy')}</span><b>長按簡訊，選「拷貝」</b><p>不用點開裡面的連結。LINE、Email 也一樣。</p></li>
+            <li><span class="ico-tile">${icon('paste')}</span><b>回到這裡按「貼上」</b><p>加到主畫面後，也能從訊息直接「分享」過來。</p></li>
+            <li><span class="ico-tile">${icon('shieldCheck')}</span><b>看哪幾句有問題</b><p>可疑字句直接在原文標色，網址與電話自動拆開檢查。</p></li>
+          </ol>
+          <p class="small faint" style="margin-top:14px">${icon('lock', 'i-sm')} 訊息內容只在你的瀏覽器分析，不會傳到任何伺服器。<a href="/howto">設定手機分享</a></p>
+        </section>
+      </div>
     </div>`,
     mount(root) {
       const f = $('[data-msg]', root);
@@ -247,7 +262,7 @@ function renderMsg(out, text) {
       level, score: r.score, label: gov ? '含警政署公告涉詐網站' : r.label, kicker: '訊息分析', title: r.hits.length ? `命中 ${r.hits.length} 種詐騙話術` : '沒有命中詐騙話術',
       meta: `<span>${icon('message')}${text.length} 字</span>${r.urls.length ? `<span>${icon('link')}${r.urls.length} 個網址</span>` : ''}${r.phones.length ? `<span>${icon('phone')}${r.phones.length} 個電話</span>` : ''}`,
       extra: gov ? `<div class="gov-banner">${icon('siren')}<div><b>訊息中的網址已被警政署停止解析</b><div class="small muted">確定是涉詐網站，請直接刪除這則訊息。</div></div></div>` : '',
-      advice, actions: `${shareBtn('message')}<a class="btn btn-ghost" href="#/help">${icon('lifebuoy')}已經上當了？</a>`,
+      advice, actions: `${shareBtn('message')}<a class="btn btn-ghost" href="/help">${icon('lifebuoy')}已經上當了？</a>`,
     })}
     <div class="split" style="margin-top:4px">
       <div class="stack" style="--gap:16px">
@@ -255,11 +270,11 @@ function renderMsg(out, text) {
           <div class="msg-view">${highlight(text, r)}</div></section>
         ${r.hits.length ? `<section class="card"><div class="card-head"><h2>${icon('alert')}話術特徵</h2><span class="count">${r.hits.length}</span></div>
           <ul class="signals">${r.hits.map((h) => `<li class="sig sig-risk"><span class="sig-d">+${h.w}</span><span><b>${esc(h.cat)}</b>　<span class="muted">「${esc(h.match)}」</span></span></li>`).join('')}</ul></section>` : ''}
-        ${r.urls.length ? `<section class="card"><div class="card-head"><h2>${icon('link')}訊息中的網址</h2></div><div class="links">${r.urls.map((u) => { const lv = u.gov ? 'danger' : urlLevel(u.score); return `<a href="#/u/${enc(u.raw)}" class="lv-${lv}"><span class="score-chip">${u.gov ? '官方' : u.score}</span><span class="mono grow" style="overflow:hidden;text-overflow:ellipsis">${esc(defang(u.raw))}</span>${icon('right')}</a>`; }).join('')}</div></section>` : ''}
-        ${r.phones.length ? `<section class="card"><div class="card-head"><h2>${icon('phone')}訊息中的電話</h2></div><div class="links">${r.phones.map((ph) => { const a = analyze(ph, db); return `<a href="#/n/${enc(sanitize(ph))}" class="lv-${a.verdict.level}"><span class="score-chip">${a.score}</span><span class="grow tnum">${esc(a.parsed.display)}　<span class="faint small">${esc(a.parsed.kindLabel)}</span></span>${icon('right')}</a>`; }).join('')}</div></section>` : ''}
+        ${r.urls.length ? `<section class="card"><div class="card-head"><h2>${icon('link')}訊息中的網址</h2></div><div class="links">${r.urls.map((u) => { const lv = u.gov ? 'danger' : urlLevel(u.score); return `<a href="/u/${enc(u.raw)}" class="lv-${lv}"><span class="score-chip">${u.gov ? '官方' : u.score}</span><span class="mono grow" style="overflow:hidden;text-overflow:ellipsis">${esc(defang(u.raw))}</span>${icon('right')}</a>`; }).join('')}</div></section>` : ''}
+        ${r.phones.length ? `<section class="card"><div class="card-head"><h2>${icon('phone')}訊息中的電話</h2></div><div class="links">${r.phones.map((ph) => { const a = analyze(ph, db); return `<a href="/n/${enc(sanitize(ph))}" class="lv-${a.verdict.level}"><span class="score-chip">${a.score}</span><span class="grow tnum">${esc(a.parsed.display)}　<span class="faint small">${esc(a.parsed.kindLabel)}</span></span>${icon('right')}</a>`; }).join('')}</div></section>` : ''}
       </div>
       <aside class="stack sticky-col" style="--gap:16px">
-        <section class="card"><div class="card-head"><h2>${icon('shieldCheck')}建議你這樣做</h2></div>${todoList(r.score >= 45 ? [[false, '<b>不要點連結、不要回覆</b>，也不要加對方 LINE。'], [false, '不提供驗證碼、帳密、信用卡。'], [true, '已經輸入資料？立刻看<a href="#/help/link">緊急處理</a>。'], [true, '截圖後刪除，並撥 <a href="tel:165">165</a> 檢舉。']] : [[true, '要你點連結的訊息，改從官方 App 確認。'], [true, '不確定就問家人，或撥 <a href="tel:165">165</a>。']])}</section>
+        <section class="card"><div class="card-head"><h2>${icon('shieldCheck')}建議你這樣做</h2></div>${todoList(r.score >= 45 ? [[false, '<b>不要點連結、不要回覆</b>，也不要加對方 LINE。'], [false, '不提供驗證碼、帳密、信用卡。'], [true, '已經輸入資料？立刻看<a href="/help/link">緊急處理</a>。'], [true, '截圖後刪除，並撥 <a href="tel:165">165</a> 檢舉。']] : [[true, '要你點連結的訊息，改從官方 App 確認。'], [true, '不確定就問家人，或撥 <a href="tel:165">165</a>。']])}</section>
         ${sectoolsCard('scan_' + level, '想學會自己判斷？', 'SecTools.tw 防詐演練與資安教學')}
       </aside>
     </div></div>`;
@@ -283,12 +298,12 @@ export function line(raw) {
   return {
     title: `LINE ID ${r.id} 是詐騙嗎？— 無事Call`,
     html: `<div class="page wrap">
-      ${crumbs([['#/', '首頁'], [null, 'LINE ID']])}
+      ${crumbs([['/', '首頁'], [null, 'LINE ID']])}
       <div style="height:14px"></div>
       ${verdictBlock({
         level, score, label, kicker: 'LINE ID', title: r.id,
         meta: `<span>${icon('chat')}${r.id.startsWith('@') ? '官方帳號格式' : '個人帳號格式'}</span>`, advice,
-        actions: `<a class="btn" href="#/report/${enc('line:' + r.id)}">${icon('flag')}回報帳號</a><a class="btn btn-ghost" target="_blank" rel="noopener" href="https://165dashboard.tw/">${icon('external')}到 165 查詢</a>${shareBtn('line')}`,
+        actions: `<a class="btn" href="/report/${enc('line:' + r.id)}">${icon('flag')}回報帳號</a><a class="btn btn-ghost" target="_blank" rel="noopener" href="https://165dashboard.tw/">${icon('external')}到 165 查詢</a>${shareBtn('line')}`,
       })}
       <div class="split" style="margin-top:20px">
         <div class="stack" style="--gap:16px">
@@ -312,7 +327,7 @@ export function batch() {
   return {
     title: '批次查詢號碼 — 無事Call',
     html: `<div class="page wrap">
-      <div class="page-head">${crumbs([['#/', '首頁'], [null, '批次查詢']])}<h1 class="h1">批次查詢</h1>
+      <div class="page-head">${crumbs([['/', '首頁'], [null, '批次查詢']])}<h1 class="h1">批次查詢</h1>
         <p class="lead">一次貼上很多號碼（例如從通話紀錄複製），立刻依風險排序。適合幫長輩檢查、或整理封鎖名單。</p></div>
       <section class="card" style="margin-top:12px"><form data-batch class="form">
         <textarea class="textarea" name="t" rows="7" placeholder="每行一個號碼，或用逗號分隔：&#10;0912-345-678&#10;+855 12 345 678&#10;0204-123-456"></textarea>
@@ -330,7 +345,7 @@ export function batch() {
         const high = rows.filter((r) => r.score >= 55);
         out.innerHTML = `<section class="card" style="margin-top:16px"><div class="card-head"><h2>${icon('list')}分析結果</h2><span class="count">${rows.length} 個號碼・${high.length} 個高風險</span></div>
           <div class="table-wrap"><table class="table batch-table"><thead><tr><th>號碼</th><th>類型</th><th>風險</th><th>等級</th><th></th></tr></thead><tbody>
-          ${rows.map((r) => `<tr class="lv-${r.verdict.level}"><td>${esc(r.parsed.display)}</td><td class="muted small">${esc(r.parsed.kindLabel)}${r.parsed.country ? '・' + esc(r.parsed.country.name) : ''}</td><td><span class="score-chip">${r.score}</span></td><td>${badge(r.verdict.level, r.verdict.label)}</td><td><a class="link" href="#/n/${enc(r.key)}">詳情 ${icon('right', 'i-sm')}</a></td></tr>`).join('')}
+          ${rows.map((r) => `<tr class="lv-${r.verdict.level}"><td>${esc(r.parsed.display)}</td><td class="muted small">${esc(r.parsed.kindLabel)}${r.parsed.country ? '・' + esc(r.parsed.country.name) : ''}</td><td><span class="score-chip">${r.score}</span></td><td>${badge(r.verdict.level, r.verdict.label)}</td><td><a class="link" href="/n/${enc(r.key)}">詳情 ${icon('right', 'i-sm')}</a></td></tr>`).join('')}
           </tbody></table></div>
           <div class="row" style="margin-top:16px">${high.length ? `<button class="btn" data-block-all='${esc(JSON.stringify(high.map((r) => [r.key, r.parsed.display])))}'>${icon('ban')}把 ${high.length} 個高風險號碼加入封鎖</button>` : ''}
           <button class="btn btn-ghost" data-batch-csv>${icon('download')}匯出 CSV</button></div></section>`;

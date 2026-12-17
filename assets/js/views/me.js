@@ -1,4 +1,4 @@
-import { icon, esc, enc, crumbs, empty, badge, toast, download, timeAgo, REPO, phoneLevel, sectoolsCard, $, $$ } from '../ui.js';
+import { icon, esc, enc, crumbs, empty, badge, toast, download, timeAgo, REPO, phoneLevel, sectoolsCard, $, $$, nav } from '../ui.js';
 import { CATEGORIES } from '../engine.js';
 import { parseNumber } from '../numbering.js';
 import { detect, reportKey, hostOfUrl } from '../detect.js';
@@ -25,7 +25,7 @@ export function report(raw = '') {
   return {
     title: '回報可疑號碼、網址、LINE — 無事Call',
     html: `<div class="page wrap">
-      <div class="page-head">${crumbs([['#/', '首頁'], [null, '回報']])}<h1 class="h1">回報可疑號碼、網址或 LINE</h1>
+      <div class="page-head">${crumbs([['/', '首頁'], [null, '回報']])}<h1 class="h1">回報可疑號碼、網址或 LINE</h1>
         <p class="lead">回報會立刻存在你的手機（影響你自己的查詢結果）；也可以送到公開審核，通過後幫助所有人。</p></div>
       <div class="split" style="margin-top:20px">
         <section class="card"><form data-report class="form">
@@ -59,7 +59,7 @@ export function report(raw = '') {
           window.open(`https://github.com/${REPO}/issues/new?labels=report&title=${enc(`[回報] ${x.display} ${CATEGORIES[rec.category]}`)}&body=${enc(body)}`, '_blank', 'noopener');
         }
         toast('已記錄回報，謝謝你！');
-        location.hash = x.type === 'phone' ? '#/n/' + enc(key) : x.type === 'url' ? '#/u/' + enc(x.display) : '#/line/' + enc(x.display);
+        nav(x.type === 'phone' ? '/n/' + enc(key) : x.type === 'url' ? '/u/' + enc(x.display) : '/line/' + enc(x.display));
       });
     },
   };
@@ -67,7 +67,7 @@ export function report(raw = '') {
 
 // ---------- 我的 ----------
 const TABS = { history: ['history', '查詢紀錄'], block: ['ban', '封鎖名單'], reports: ['flag', '我的回報'], settings: ['sliders', '設定'] };
-const hrefOf = (x) => ({ url: '#/u/', line: '#/line/', message: '#/msg' }[x.type] || '#/n/') + (x.type === 'message' ? '' : enc(x.key));
+const hrefOf = (x) => ({ url: '/u/', line: '/line/', message: '/msg' }[x.type] || '/n/') + (x.type === 'message' ? '' : enc(x.key));
 const typeIcon = (t) => ({ url: 'link', line: 'chat', message: 'message' }[t] || 'phone');
 
 export function my(tab = 'history') {
@@ -76,9 +76,9 @@ export function my(tab = 'history') {
   return {
     title: '我的 — 無事Call',
     html: `<div class="page wrap wrap-narrow">
-      <div class="page-head">${crumbs([['#/', '首頁'], [null, '我的']])}<h1 class="h1">我的</h1>
+      <div class="page-head">${crumbs([['/', '首頁'], [null, '我的']])}<h1 class="h1">我的</h1>
         <p class="lead">這些資料只存在這台裝置的瀏覽器裡，我們看不到。換手機前記得到「設定」匯出備份。</p></div>
-      <div class="seg" role="tablist" style="margin:18px 0">${Object.entries(TABS).map(([k, [ic, l]]) => `<a role="tab" href="#/my/${k}" aria-selected="${k === tab}" class="${''}" style="display:inline-flex;align-items:center;gap:6px;height:36px;padding:0 14px;border-radius:999px;font-weight:620;font-size:.9rem;white-space:nowrap;${k === tab ? 'background:var(--surface);color:var(--text);box-shadow:var(--sh-1),0 0 0 1px var(--line)' : 'color:var(--text-2)'}">${icon(ic)}${l}</a>`).join('')}</div>
+      <div class="seg" role="tablist" style="margin:18px 0">${Object.entries(TABS).map(([k, [ic, l]]) => `<a role="tab" href="/my/${k}" aria-selected="${k === tab}" class="${''}" style="display:inline-flex;align-items:center;gap:6px;height:36px;padding:0 14px;border-radius:999px;font-weight:620;font-size:.9rem;white-space:nowrap;${k === tab ? 'background:var(--surface);color:var(--text);box-shadow:var(--sh-1),0 0 0 1px var(--line)' : 'color:var(--text-2)'}">${icon(ic)}${l}</a>`).join('')}</div>
       ${body}
     </div>`,
     mount(root) { bindMy(root); },
@@ -90,12 +90,12 @@ function histTab() {
   return `<section class="card">${h.length ? `<div class="card-head"><h2>${icon('history')}最近查詢</h2><button class="link link-danger" data-clear="history">清除全部</button></div>
     <ul class="list">${h.map((x) => `<li class="lv-${x.level || phoneLevel(x.score)}"><span class="ico-tile t-ink" style="width:38px;height:38px">${icon(typeIcon(x.type))}</span>
       <a class="lt" href="${hrefOf(x)}"><b>${esc(x.display)}</b><small>${timeAgo(x.t)}</small></a><span class="score-chip">${x.score}</span></li>`).join('')}</ul>`
-    : empty('history', '還沒有查詢紀錄', '查過的號碼、網址會出現在這裡，方便你再看一次。', '<a class="btn btn-sm" href="#/">開始查詢</a>')}</section>`;
+    : empty('history', '還沒有查詢紀錄', '查過的號碼、網址會出現在這裡，方便你再看一次。', '<a class="btn btn-sm" href="/">開始查詢</a>')}</section>`;
 }
 function blockTab() {
   const block = store.get('block', []); const names = store.get('blockNames', {});
   return `<section class="card">${block.length ? `<div class="card-head"><h2>${icon('ban')}封鎖名單</h2><span class="count">${block.length} 個</span></div>
-    <ul class="list">${block.map((k) => `<li><span class="ico-tile t-danger" style="width:38px;height:38px">${icon('ban')}</span><a class="lt" href="#/n/${enc(k)}"><b>${esc(names[k] || k)}</b><small>${esc(k)}</small></a><button class="link link-danger" data-unblock="${esc(k)}">移除</button></li>`).join('')}</ul>
+    <ul class="list">${block.map((k) => `<li><span class="ico-tile t-danger" style="width:38px;height:38px">${icon('ban')}</span><a class="lt" href="/n/${enc(k)}"><b>${esc(names[k] || k)}</b><small>${esc(k)}</small></a><button class="link link-danger" data-unblock="${esc(k)}">移除</button></li>`).join('')}</ul>
     <div class="row" style="margin-top:16px"><button class="btn" data-export-vcf>${icon('download')}匯出聯絡人檔（vCard）</button><button class="btn btn-ghost" data-export-csv>${icon('download')}匯出 CSV</button></div>
     <div class="acc" style="margin-top:18px"><details><summary>怎麼在手機上封鎖這些號碼？${icon('plus')}</summary><div class="acc-body">
       <p><b>iPhone：</b>用「檔案」打開下載的 .vcf → 加入聯絡人「無事Call 封鎖名單」→ 打開該聯絡人 → 最下方「封鎖此來電者」。</p>
@@ -106,7 +106,7 @@ function reportsTab() {
   const reps = store.get('reports', []);
   return `<section class="card">${reps.length ? `<div class="card-head"><h2>${icon('flag')}我的回報</h2><span class="count">${reps.length} 則</span></div>
     <ul class="list">${reps.map((r, i) => `<li><span class="ico-tile t-ink" style="width:38px;height:38px">${icon(typeIcon(r.type))}</span><a class="lt" href="${hrefOf({ type: r.type, key: r.type === 'phone' || !r.type ? r.key : r.display })}"><b>${esc(r.display)}</b><small>${esc(CATEGORIES[r.category] || '')}${r.note ? '・' + esc(r.note) : ''}</small></a><button class="link link-danger" data-delrep="${i}">刪除</button></li>`).join('')}</ul>`
-    : empty('flag', '還沒有回報', '接到可疑電話或簡訊時回報，你的經驗能幫到下一個人。', '<a class="btn btn-sm" href="#/report">回報一筆</a>')}</section>`;
+    : empty('flag', '還沒有回報', '接到可疑電話或簡訊時回報，你的經驗能幫到下一個人。', '<a class="btn btn-sm" href="/report">回報一筆</a>')}</section>`;
 }
 function settingsTab() {
   const s = settings.get();
@@ -128,7 +128,7 @@ function settingsTab() {
 function bindMy(root) {
   root.addEventListener('click', (e) => {
     const t = e.target.closest('button'); if (!t) return;
-    const rerender = () => window.dispatchEvent(new HashChangeEvent('hashchange'));
+    const rerender = () => dispatchEvent(new CustomEvent('bsc:route'));
     if (t.dataset.clear) { store.set(t.dataset.clear, []); rerender(); }
     if (t.dataset.unblock) { store.set('block', store.get('block', []).filter((k) => k !== t.dataset.unblock)); rerender(); }
     if (t.dataset.delrep !== undefined) { const r = store.get('reports', []); r.splice(+t.dataset.delrep, 1); store.set('reports', r); rerender(); }
@@ -144,7 +144,7 @@ function bindMy(root) {
   root.addEventListener('change', async (e) => {
     if (e.target.matches('[data-elder]')) settings.set({ elder: e.target.checked });
     if (e.target.matches('[data-restore]')) {
-      try { const j = JSON.parse(await e.target.files[0].text()); if (j.app !== 'bosucall') throw 0; store.restore(j.data); settings.set({}); toast('已還原備份'); window.dispatchEvent(new HashChangeEvent('hashchange')); } catch { toast('這不是無事Call 的備份檔', 'alert'); }
+      try { const j = JSON.parse(await e.target.files[0].text()); if (j.app !== 'bosucall') throw 0; store.restore(j.data); settings.set({}); toast('已還原備份'); dispatchEvent(new CustomEvent('bsc:route')); } catch { toast('這不是無事Call 的備份檔', 'alert'); }
     }
   });
 }
@@ -155,7 +155,7 @@ export function about() {
   return {
     title: '關於無事Call：隱私承諾與評分方法',
     html: `<div class="page wrap wrap-narrow">
-      <div class="page-head">${crumbs([['#/', '首頁'], [null, '關於']])}
+      <div class="page-head">${crumbs([['/', '首頁'], [null, '關於']])}
         <span class="kicker">${icon('shield', 'i-sm')}關於無事Call</span>
         <h1 class="h1">平安無事，才是好事。</h1>
         <p class="lead">無事Call（BoSuCall）的名字來自台語「無事」（bô-sū）。我們想做一個爸媽也會用、工程師也信得過的防詐工具。</p></div>

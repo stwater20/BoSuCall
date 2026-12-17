@@ -1,7 +1,7 @@
 // BoSuCall — 可疑簡訊／訊息／網址分析（全部在瀏覽器內執行）
 
 const RULES = [
-  { id: 'installment', cat: '假網購／解除分期', w: 40, re: /(解除|取消)(分期|設定|扣款)|重複扣款|誤設(為)?(批發商|經銷商|VIP|會員)|升級(成)?(VIP|高級會員)|訂單(設定)?錯誤/ },
+  { id: 'installment', cat: '假網購／解除分期', w: 40, re: /(解除|取消)(分期|設定|扣款)|重複扣款|(誤|被|錯)設(定)?(為|成)?(批發商|經銷商|VIP|會員|分期)|升級(成)?(VIP|高級會員)|訂單(設定)?錯誤/ },
   { id: 'atm', cat: '操作 ATM／網銀', w: 35, re: /(到|去).{0,4}ATM|ATM.{0,6}(操作|解除|設定)|網(路)?銀(行)?.{0,6}(操作|認證|解除)|無卡(提款|存款)/ },
   { id: 'otp', cat: '索取驗證碼', w: 35, re: /(提供|告訴|回傳|給).{0,8}(驗證碼|OTP|簡訊碼|認證碼)|驗證碼.{0,6}(給我|告訴|回覆)/i },
   { id: 'police', cat: '假冒公檢法', w: 40, re: /(地檢署|檢察官|法院|刑事局|警察局|調查局|書記官).{0,20}(通緝|拘票|凍結|監管|偵查不公開|洗錢|涉案)|監管帳戶|偵查不公開|公證(帳戶)?|資產(清查|凍結)/ },
@@ -130,6 +130,9 @@ export function analyzeUrl(raw) {
   }
   return { raw, host, gov, score: Math.max(0, Math.min(100, score)), signals };
 }
+
+/** 照妖鏡會辨識的話術類別（顯示在頁面上） */
+export const RULE_CATS = [...new Set(RULES.map((r) => r.cat))];
 
 export function analyzeText(text) {
   const hits = [];
