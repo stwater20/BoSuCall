@@ -1,4 +1,4 @@
-import { icon, esc, enc, crumbs, empty, badge, toast, download, timeAgo, REPO, phoneLevel, sectoolsCard, $, $$, nav } from '../ui.js';
+import { icon, esc, enc, crumbs, empty, badge, toast, download, timeAgo, REPO, COFFEE, phoneLevel, sectoolsCard, $, $$, nav } from '../ui.js';
 import { CATEGORIES } from '../engine.js';
 import { parseNumber } from '../numbering.js';
 import { detect, reportKey, hostOfUrl } from '../detect.js';
@@ -160,7 +160,7 @@ export function about() {
         <h1 class="h1">平安無事，才是好事。</h1>
         <p class="lead">無事Call（BoSuCall）的名字來自台語「無事」（bô-sū）。我們想做一個爸媽也會用、工程師也信得過的防詐工具。</p></div>
       <section class="card" style="margin-top:20px"><div class="card-head"><h2>${icon('lock')}我們的承諾</h2></div>
-        ${['<b>不碰通訊錄。</b>資料庫只來自公開審核的社群回報與政府公開資料，不靠收集使用者通訊錄建立。', '<b>運算在你的裝置上。</b>號碼解析、風險評分、簡訊分析都在瀏覽器內完成。本站是純靜態網站，沒有接收查詢內容的伺服器。', '<b>沒有廣告、沒有追蹤器。</b>不放第三方廣告與分析程式。', '<b>開放原始碼。</b>評分規則全部公開，任何人都能檢驗、指正。', '<b>不灌水。</b>沒有資料就說沒有資料，不編造查詢次數與留言。']
+        ${['<b>不碰通訊錄。</b>資料庫只來自公開審核的社群回報與政府公開資料，不靠收集使用者通訊錄建立。', '<b>運算在你的裝置上。</b>號碼解析、風險評分、簡訊分析都在瀏覽器內完成。本站是純靜態網站，沒有接收查詢內容的伺服器。', '<b>查詢內容不另外蒐集。</b>我們沒有接收查詢的伺服器，也不會把你輸入的內容另外傳給任何人。網站以 Google 廣告維持免費營運，並使用流量統計（由 Cloudflare 載入），這些服務會依各自的隱私權政策記錄你造訪的網頁網址。', '<b>開放原始碼。</b>評分規則全部公開，任何人都能檢驗、指正。', '<b>不灌水。</b>沒有資料就說沒有資料，不編造查詢次數與留言。']
     .map((t) => `<div class="setting"><span class="ico-tile" style="width:32px;height:32px;border-radius:10px">${icon('check', 'i-sm')}</span><div class="st"><span>${t}</span></div></div>`).join('')}</section>
       <section class="card" id="method"><div class="card-head"><h2>${icon('activity')}評分方法</h2></div>
         <div class="prose muted">
@@ -181,6 +181,10 @@ export function about() {
       <section class="card"><div class="card-head"><h2>${icon('info')}免責聲明</h2></div>
         <p class="small muted" style="margin:0">風險分數是依公開規則與社群回報計算的參考資訊，不代表對任何號碼、網站或帳號持有人的指控。來電顯示可以被竄改，請以 165 及官方管道查證為準。無事Call 與任何電信業者、來電辨識服務或政府機關無隸屬關係。若你的號碼被誤判，請到 <a href="https://github.com/${REPO}/issues" target="_blank" rel="noopener">GitHub</a> 申訴。</p></section>
       <div style="margin-top:16px">${sectoolsCard('about', '更多免費資安工具', 'SecTools.tw：免費線上資安工具、資安教學與防詐演練')}</div>
+      <a class="st-card coffee-card" style="margin-top:12px" href="${COFFEE}" target="_blank" rel="noopener">
+        <span class="ico-tile t-warn">${icon('heart')}</span>
+        <span class="grow"><b>喜歡無事Call？請我喝杯咖啡</b><small>無事Call 免費、免註冊。你的支持能讓資料每天更新、功能持續改進。</small></span>
+        <span class="go">Buy Me a Coffee ${icon('external', 'i-sm')}</span></a>
     </div>`,
   };
 }

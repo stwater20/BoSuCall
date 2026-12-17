@@ -9,6 +9,7 @@ import { number, url, message, line, batch } from './views/check.js';
 import { intel } from './views/intel.js';
 import { guideList, guideDetail, help, quiz, howto } from './views/learn.js';
 import { report, my, about } from './views/me.js';
+import { ccList, ccDetail, numbersHub } from './views/numbers.js';
 
 const main = $('#main');
 let current = null;
@@ -17,6 +18,7 @@ const ROUTES = {
   '': () => home(), n: (a) => (a ? number(a) : home()), u: (a) => (a ? url(a) : home()), line: (a) => (a ? line(a) : home()),
   msg: () => message(), batch: () => batch(), intel: () => intel(), guide: (a) => (a ? guideDetail(a) : guideList()),
   help: (a) => help(a), quiz: () => quiz(), howto: (a) => howto(a), report: (a) => report(a), my: (a) => my(a || 'history'), about: () => about(),
+  cc: (a) => (a ? ccDetail(a) : ccList()), numbers: () => numbersHub(),
 };
 const NAV = { '': 'home', n: 'home', u: 'home', line: 'home', msg: 'home', batch: 'home', intel: 'intel', guide: 'guide', help: 'help', my: 'my' };
 
@@ -66,10 +68,11 @@ function syncHeader() {
 
 function mobileMenu() {
   const items = [['/', 'search', '查詢', '電話、簡訊、網址、LINE'], ['/intel', 'chart', '詐騙情報', '警政署資料統計'], ['/guide', 'book', '詐騙手法圖鑑', '16 種常見手法'], ['/help', 'lifebuoy', '被騙了怎麼辦', '緊急處理步驟'],
-    ['/batch', 'list', '批次查詢', '一次檢查很多號碼'], ['/quiz', 'star', '防詐小測驗', '兩分鐘測防詐力'], ['/report', 'flag', '回報', '號碼、網址、LINE ID'], ['/howto', 'smartphone', '手機使用教學', '加到主畫面、從簡訊分享'],
+    ['/cc', 'globe', '國碼查詢', '+855、+63 是哪裡'], ['/numbers', 'hash', '號碼總覽', '165、070、0800 是什麼'], ['/batch', 'list', '批次查詢', '一次檢查很多號碼'], ['/quiz', 'star', '防詐小測驗', '兩分鐘測防詐力'], ['/report', 'flag', '回報', '號碼、網址、LINE ID'], ['/howto', 'smartphone', '手機使用教學', '加到主畫面、從簡訊分享'],
     ['/my', 'user', '我的', '紀錄、封鎖名單、設定'], ['/about', 'lock', '隱私與評分方法', '我們的承諾']];
   const s = sheet(`<nav class="mobile-nav">${items.map(([h, i, t, d]) => `<a href="${h}">${icon(i)}<span>${t}<small>${d}</small></span></a>`).join('')}
-    <a href="https://sectools.tw/tools?utm_source=bosucall&utm_medium=referral&utm_campaign=mobile_menu" target="_blank" rel="noopener">${icon('grid')}<span>更多資安工具 ↗<small>sectools.tw</small></span></a></nav>`, { title: '無事Call' });
+    <a href="https://sectools.tw/tools?utm_source=bosucall&utm_medium=referral&utm_campaign=mobile_menu" target="_blank" rel="noopener">${icon('grid')}<span>更多資安工具 ↗<small>sectools.tw</small></span></a>
+    <a href="https://buymeacoffee.com/stwater20" target="_blank" rel="noopener">${icon('heart')}<span>請我喝杯咖啡 ↗<small>支持無事Call 持續免費</small></span></a></nav>`, { title: '無事Call' });
   s.el.addEventListener('click', (e) => { if (e.target.closest('a')) s.close(); });
 }
 

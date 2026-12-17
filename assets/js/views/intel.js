@@ -2,6 +2,7 @@ import { icon, esc, enc, fmt, crumbs, badge, empty, $, $$ } from '../ui.js';
 import { db } from '../data.js';
 import { defang } from '../scan.js';
 import { COUNTRY_CODES } from '../numbering.js';
+import { ccInfo, ALL_CC } from './numbers.js';
 
 const kfmt = (n) => (n >= 10000 ? (n / 10000).toFixed(n >= 100000 ? 0 : 1).replace(/\.0$/, '') + ' 萬' : n >= 1000 ? (n / 1000).toFixed(1).replace(/\.0$/, '') + 'k' : String(n));
 
@@ -86,11 +87,10 @@ export function intel() {
           <ul class="plain ticker">${s.recent.map(([h, n]) => `<li><span>${esc(defang(h))}</span><span>${esc(n)}</span></li>`).join('')}</ul>
           <p class="tiny faint" style="margin:12px 0 0">網址已改成 [.] 格式，無法直接點開。</p>
           <a class="btn btn-soft btn-sm" style="margin-top:12px" href="/" data-focus-check>${icon('link', 'i-sm')}檢查一個網址</a></section>
-        <section class="card"><div class="card-head"><h2>${icon('phoneIn')}高風險國碼</h2></div>
-          <div class="table-wrap" style="max-height:380px;overflow:auto"><table class="table"><thead><tr><th>國碼</th><th>國家／地區</th><th>風險</th></tr></thead><tbody>
-          <tr class="lv-danger"><td class="tnum"><b>+422 等</b></td><td>不存在的國碼<div class="tiny faint">來電顯示一定被竄改</div></td><td>${badge('danger', '極高')}</td></tr>
-          ${risky.map(([cc, c]) => `<tr><td class="tnum"><a class="link" href="/n/${enc('+' + cc + '12345678')}">+${cc}</a></td><td>${esc(c.name)}${c.note ? `<div class="tiny faint">${esc(c.note)}</div>` : ''}</td><td>${badge(c.risk >= 3 ? 'danger' : 'warn', c.risk >= 3 ? '很高' : '高')}</td></tr>`).join('')}
-          </tbody></table></div></section>
+        <section class="card"><div class="card-head"><h2>${icon('phoneIn')}高風險國碼</h2><a class="small link-u" href="/cc">全部國碼</a></div>
+          <p class="small muted" style="margin:-6px 0 14px">詐騙園區所在地、一響即掛回撥詐騙常見國碼，以及根本不存在的國碼。</p>
+          <div class="cc-grid">${['422', ...risky.filter(([, c]) => c.risk >= 3).map(([cc]) => cc)].slice(0, 12).map((cc) => { const x = ccInfo(cc); return `<a class="cc-card lv-${x.level}" href="/cc/${cc}/"><b>+${cc}</b><span>${esc(x.name)}</span></a>`; }).join('')}</div>
+          <a class="btn btn-soft btn-sm" style="margin-top:14px" href="/cc">${icon('globe', 'i-sm')}查所有 ${ALL_CC.length} 個國碼</a></section>
       </div>`}
       ${rumors.length ? `<section class="card" style="margin-top:16px"><div class="card-head"><h2>${icon('info')}165 詐騙闢謠</h2><span class="count">${rumors.length}</span></div>
         <input class="input" type="search" placeholder="搜尋闢謠，例如：投資、包裹、ETC" data-rumor-q style="margin-bottom:8px">

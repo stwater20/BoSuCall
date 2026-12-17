@@ -12,7 +12,7 @@ export const SITE = 'https://bosucall.sectools.tw/';
 
 // ---------- 路由 ----------
 /** 有預先產生 HTML 的頁面（給搜尋引擎），網址統一以 / 結尾 */
-export const STATIC_ROUTES = ['msg', 'batch', 'intel', 'guide', 'help', 'quiz', 'howto', 'about'];
+export const STATIC_ROUTES = ['msg', 'batch', 'intel', 'guide', 'help', 'quiz', 'howto', 'about', 'cc', 'numbers'];
 export function canonicalPath(path) {
   const [p, h = ''] = path.split('#');
   const name = p.split('/')[1] || '';
@@ -32,6 +32,7 @@ export function shareUrl() {
   return m ? `${location.origin}/?${m[1]}=${m[2]}` : location.origin + location.pathname;
 }
 export const REPO = 'stwater20/BoSuCall';
+export const COFFEE = 'https://buymeacoffee.com/stwater20';
 // 導流：所有連到 sectools.tw 的連結都帶 UTM
 export const st = (campaign, path = '/tools') => `https://sectools.tw${path}?utm_source=bosucall&utm_medium=referral&utm_campaign=${campaign}`;
 

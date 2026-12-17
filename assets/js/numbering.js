@@ -127,7 +127,7 @@ export const COUNTRY_CODES = {
 };
 
 /** 已知「不存在/未分配」但常被詐騙集團顯示在來電上的國碼前綴 */
-const UNASSIGNED_CC = ['422', '424', '425', '426', '427', '428', '429', '801', '802', '803', '804', '805', '806', '807', '809', '830', '831', '832', '833', '834', '835', '836', '837', '838', '839', '969', '978', '990', '997', '999'];
+export const UNASSIGNED_CC = ['422', '424', '425', '426', '427', '428', '429', '801', '802', '803', '804', '805', '806', '807', '809', '830', '831', '832', '833', '834', '835', '836', '837', '838', '839', '969', '978', '990', '997', '999'];
 
 /** 只保留數字與開頭的 + */
 export function sanitize(raw) {
@@ -269,4 +269,12 @@ export function parseNumber(raw) {
 export function toKey(raw) {
   const p = parseNumber(raw);
   return p.e164 || p.clean;
+}
+
+/** 號碼頁網址用的代稱：台灣號碼用國內格式、國際號碼用 00 開頭，避免網址裡出現 + 號 */
+export function numberSlug(key) {
+  const k = String(key || '');
+  if (k.startsWith('+886')) return '0' + k.slice(4);
+  if (k.startsWith('+')) return '00' + k.slice(1);
+  return k;
 }

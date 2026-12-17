@@ -1,7 +1,7 @@
 import { icon, esc, enc, fmt, gauge, signalList, todoList, badge, crumbs, empty, sectoolsCard, phoneLevel, urlLevel, LEVELS, splitHost, SITE, $ } from '../ui.js';
 import { checkerHTML, bindChecker } from '../checker.js';
 import { analyze, CATEGORIES } from '../engine.js';
-import { parseNumber, sanitize, toKey } from '../numbering.js';
+import { parseNumber, sanitize, toKey, UNASSIGNED_CC } from '../numbering.js';
 import { analyzeText, analyzeUrl, analyzeLine, extractUrls, defang, RULE_CATS } from '../scan.js';
 import { hostOfUrl, detect } from '../detect.js';
 import { db, ensureGov, reportsFor } from '../data.js';
@@ -72,8 +72,14 @@ export function number(raw) {
     res.topCategory && ['users', '最多人回報：' + (CATEGORIES[res.topCategory] || res.topCategory)],
   ].filter(Boolean).map(([i, t]) => `<span>${icon(i)}${esc(t)}</span>`).join('');
   const reasons = res.signals.filter((s) => s.delta > 0).sort((a, b) => b.delta - a.delta).map((s) => s.text);
+  const known = res.known?.verified ? res.known : null;
+  const official = known && (p.scope === 'short' || p.kind === 'emergency' || p.kind === 'gov');
+  const ccLink = p.cc && (p.country || UNASSIGNED_CC.includes(p.cc)) ? `/cc/${p.cc}/` : null;
+  const title = known ? `${p.display} 是什麼電話？${known.name}，打來是真的嗎 — 無事Call`
+    : res.reports.length ? `${p.display} 是誰打來的？${res.reports.length} 則回報 — 無事Call`
+      : `${p.display} 是誰打來的？風險 ${res.score}/100 — 無事Call`;
   return {
-    title: `${p.display} 是誰打來的？風險 ${res.score}/100 — 無事Call`,
+    title,
     html: `<div class="page wrap">
       ${crumbs([['/', '首頁'], [null, '電話號碼']])}
       <div style="height:14px"></div>
@@ -89,12 +95,16 @@ export function number(raw) {
             ${signalList(res.signals)}
             <div class="score-math">基準 15（任何陌生號碼）${res.signals.filter((s) => s.delta).map((s) => (s.delta > 0 ? ' + ' : ' − ') + Math.abs(s.delta)).join('')} → <b style="color:var(--text)">${res.score}</b>（上下限 0–100）</div>
           </section>
+          ${official ? `<section class="card"><div class="card-head"><h2>${icon('help')}${esc(p.display)} 會打電話給你嗎？</h2></div>
+            <p class="muted" style="margin:0 0 10px">${esc(p.display)} 是「${esc(known.name)}」，主要是讓民眾<b>撥打過去</b>的號碼${known.source ? `（${esc(known.source)}）` : ''}。</p>
+            <p class="muted" style="margin:0">來電顯示可以被竄改。如果有人用 ${esc(p.display)} 打給你，要求轉帳、監管帳戶、提供存摺或驗證碼，<b>一定是詐騙</b>：直接掛斷，再自己撥打 ${esc(p.display)} 查證。</p></section>` : ''}
           ${communityCard(res.key, res.reports, res.key)}
           <section class="card"><div class="card-head"><h2>${icon('hash')}號碼資訊</h2></div>
             <dl class="kv">
               <dt>類型</dt><dd>${esc(p.kindLabel)}</dd>
               ${p.region ? `<dt>地區</dt><dd>${esc(p.region)}</dd>` : ''}
-              ${p.country ? `<dt>國家／地區</dt><dd>${esc(p.country.name)}（+${esc(p.cc)}）</dd>` : ''}
+              ${p.country ? `<dt>國家／地區</dt><dd>${esc(p.country.name)}（+${esc(p.cc)}）${ccLink ? ` <a class="link-u small" href="${ccLink}">國碼說明</a>` : ''}</dd>` : ''}
+              ${!p.country && ccLink ? `<dt>國碼</dt><dd>+${esc(p.cc)} 不存在 <a class="link-u small" href="${ccLink}">為什麼？</a></dd>` : ''}
               ${p.e164 ? `<dt>國際格式</dt><dd><code>${esc(p.e164)}</code></dd>` : ''}
               ${p.national ? `<dt>國內格式</dt><dd><code>${esc(p.national)}</code></dd>` : ''}
               <dt>格式檢查</dt><dd>${p.valid ? `<span style="color:var(--safe)">${icon('checkCircle', 'i-sm')} 合法號碼</span>` : `<span style="color:var(--danger)">${icon('xCircle', 'i-sm')} 不合法／可疑</span>`}</dd>
@@ -106,6 +116,7 @@ export function number(raw) {
             <div class="links">
               <a target="_blank" rel="noopener" href="https://www.google.com/search?q=${googleQ}">${icon('search')}Google 多種格式一次搜${icon('external')}</a>
               <a target="_blank" rel="noopener" href="https://165dashboard.tw/">${icon('chart')}165 打詐儀錶板${icon('external')}</a>
+              ${ccLink ? `<a href="${ccLink}">${icon('globe')}+${esc(p.cc)} 是哪裡？國碼風險說明${icon('right')}</a>` : ''}
               <a href="tel:165">${icon('phone')}撥打 165 反詐騙專線${icon('right')}</a>
             </div></section>
           ${g ? `<div><div class="tiny faint" style="margin:0 4px 8px">可能相關的手法</div>${guideCard(g)}</div>` : ''}

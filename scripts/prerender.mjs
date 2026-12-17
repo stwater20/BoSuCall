@@ -24,7 +24,9 @@ const { db } = await import('../assets/js/data.js');
 Object.assign(db, { known: read('data/known.json'), reports: read('data/reports.json'), govMeta: read('data/gov/meta.json'), rumors: read('data/gov-rumors.json'), ready: true });
 
 const { home } = await import('../assets/js/views/home.js');
-const { message, batch } = await import('../assets/js/views/check.js');
+const { message, batch, number } = await import('../assets/js/views/check.js');
+const { ccList, ccDetail, numbersHub, reportedNumbers, ALL_CC, ccInfo } = await import('../assets/js/views/numbers.js');
+const { numberSlug } = await import('../assets/js/numbering.js');
 const { intel } = await import('../assets/js/views/intel.js');
 const { guideList, guideDetail, help, quiz, howto } = await import('../assets/js/views/learn.js');
 const { about } = await import('../assets/js/views/me.js');
@@ -56,9 +58,30 @@ const pages = [
   { path: '/quiz/', view: quiz(), desc: '10 題真實情境的防詐小測驗：這則簡訊是詐騙嗎？兩分鐘測出你的防詐力，答完附上破綻解說，適合分享給家人。', priority: '0.7' },
   { path: '/howto/', view: howto(), desc: '把無事Call 加到手機主畫面、從簡訊直接分享過來檢查，iPhone 與 Android 一步步教學，也適合幫爸媽設定。', priority: '0.6' },
   { path: '/batch/', view: batch(), desc: '一次貼上很多電話號碼，立刻依詐騙風險排序，適合整理通話紀錄、幫長輩檢查或建立封鎖名單。', priority: '0.6' },
+  { path: '/cc/', view: ccList(), desc: `國際電話國碼查詢：${ALL_CC.length} 個國碼的詐騙風險。+855 柬埔寨、+63 菲律賓、+95 緬甸等詐騙園區所在地，一響即掛回撥詐騙常見國碼，以及 +422 等根本不存在的國碼。`, priority: '0.8',
+    ld: [{ '@type': 'ItemList', itemListElement: ALL_CC.map((c, i) => ({ '@type': 'ListItem', position: i + 1, url: `${SITE}/cc/${c}/`, name: `+${c} ${ccInfo(c).name}` })) }, crumbLd([['首頁', '/'], ['國碼查詢', '/cc/']])] },
+  ...ALL_CC.map((c) => {
+    const view = ccDetail(c); const x = view.info;
+    const desc = x.unassigned ? `+${c} 不是任何國家使用的國碼。來電顯示出現 +${c}，代表號碼被竄改，常見於假冒檢警、銀行的詐騙電話。不要接、不要回撥。`
+      : `+${c} 是${x.name}的國碼，詐騙風險：${x.label}。${x.note || ''}接到 +${c} 開頭的陌生來電要不要接、回撥會不會被收費、怎麼封鎖，一次看懂。`;
+    return { path: `/cc/${c}/`, view, desc: desc.slice(0, 160), priority: x.risk >= 2 ? '0.7' : '0.5', freq: 'monthly',
+      ld: [{ '@type': 'FAQPage', mainEntity: view.faq.map(([q, a]) => ({ '@type': 'Question', name: q, acceptedAnswer: { '@type': 'Answer', text: a } })) }, crumbLd([['首頁', '/'], ['國碼查詢', '/cc/'], [`+${c}`, `/cc/${c}/`]])] };
+  }),
+  { path: '/numbers/', view: numbersHub(), desc: '台灣電話號碼怎麼看：09 手機、070 網路電話、0800 免付費、020X 付費語音、+886 0 偽造號碼的意思，以及 165、110、113 等官方與公共服務號碼。', priority: '0.8',
+    ld: [crumbLd([['首頁', '/'], ['號碼總覽', '/numbers/']])] },
+  // 號碼頁：只為已人工查核的官方號碼、與至少 2 則公開審核回報的號碼產生（不做號碼農場）
+  ...[...Object.keys(db.known).filter((k) => k !== '_meta'), ...reportedNumbers().map((r) => r.key)].map((k) => {
+    const v = db.known[k]; const slug = numberSlug(k);
+    const n = db.reports?.[k]?.reports?.length || 0;
+    return { path: `/n/${slug}/`, view: number(slug), priority: v ? '0.6' : '0.5', freq: v ? 'monthly' : 'weekly',
+      desc: v ? `${k} 是${v.name}（${v.source}）。${v.warning || `如果有人用 ${k} 打給你，要求轉帳、提供帳戶或驗證碼，就是詐騙：掛斷後自己撥打查證。`}`
+        : `${k} 有 ${n} 則公開審核的社群回報。查看回報類型、風險分數與判斷理由，以及接到後該怎麼做。`,
+      ld: [crumbLd([['首頁', '/'], ['號碼總覽', '/numbers/'], [k, `/n/${slug}/`]])] };
+  }),
   { path: '/about/', view: about(), desc: '無事Call 的隱私承諾與風險評分方法：所有分析在你的裝置上完成，每一分都公開理由，資料來源可追溯。', priority: '0.5' },
 ];
 for (const p of pages) p.view = await p.view;
+const numberPages = new Set(pages.filter((p) => p.path.startsWith('/n/')).map((p) => p.path.slice(3, -1)));
 
 // ---- 套用到 index.html 外殼 ----
 const tpl = fs.readFileSync(path.join(ROOT, 'index.html'), 'utf8');
@@ -90,13 +113,14 @@ function page({ path: p, view, desc, ld = [] }, { noindex = false, shell = false
     // 換掉載入骨架，放入真正的內容（JS 載入後會用同一份畫面接手）
     html = html.replace(/(<main id="main"[^>]*>)[\s\S]*?(\s*<noscript>)/, (m, a, b) => `${a}\n${view.html}\n${b}`);
     // 目前頁面的導覽高亮
-    const nav = { '': 'home', msg: 'home', batch: 'home', intel: 'intel', guide: 'guide', help: 'help' }[p.split('/')[1]];
+    const nav = { '': 'home', msg: 'home', batch: 'home', n: 'home', cc: 'home', numbers: 'home', intel: 'intel', guide: 'guide', help: 'help' }[p.split('/')[1]];
     if (nav) html = html.replace(new RegExp(`data-nav="${nav}"`, 'g'), `data-nav="${nav}" class="on"`);
   }
   html = html.replace(/<b id="gov-count">[^<]*<\/b>/, `<b id="gov-count">${n}</b>`)
     .replace(/<b id="db-count">[^<]*<\/b>/, `<b id="db-count">${(db.reports?._meta?.count || 0).toLocaleString('en-US')}</b>`);
   // 內容頁連結一律用結尾斜線的正式網址，避免 301 轉址
   html = html.replace(staticRe, (m, name, rest, _slash, tail = '') => `href="/${name}${rest}/${tail}"`);
+  html = html.replace(/href="\/n\/([^"\/#?]+)"/g, (m, slug) => (numberPages.has(slug) ? `href="/n/${slug}/"` : m));
   return html;
 }
 

@@ -116,7 +116,7 @@ export function home() {
   <div class="wrap">
     <div class="trust" style="justify-content:center">
       <span>${icon('database')}每日同步警政署 165 開放資料</span><span>${icon('lock')}分析在你的裝置上完成</span>
-      <span>${icon('eyeOff')}無廣告、無追蹤器</span><span>${icon('code')}評分規則全部開源</span>
+      <span>${icon('eyeOff')}不用註冊、不碰通訊錄</span><span>${icon('code')}評分規則全部開源</span>
     </div>
   </div>
 </section>
@@ -181,8 +181,8 @@ export function home() {
 
 <section class="section" style="background:var(--surface);border-block:1px solid var(--line)">
   <div class="wrap">
-    <div class="section-head center reveal"><span class="kicker">${icon('shield', 'i-sm')}為什麼選無事Call</span><h2 class="h2">搜尋號碼，不該只看到廣告。</h2>
-      <p class="lead">Google 一個號碼，前幾頁常是 SEO 農場：每個號碼都有一頁、滿版廣告、「已有 1,234 人查詢」，點進去卻什麼都沒有。</p></div>
+    <div class="section-head center reveal"><span class="kicker">${icon('shield', 'i-sm')}為什麼選無事Call</span><h2 class="h2">搜尋號碼，不該只看到空殼頁。</h2>
+      <p class="lead">Google 一個號碼，前幾頁常是 SEO 農場：每個號碼都有一頁、「已有 1,234 人查詢」，點進去卻什麼都沒有。</p></div>
     <div class="table-wrap reveal"><table class="table compare">
       <thead><tr><th></th><th>一般號碼查詢站</th><th>來電辨識 App</th><th class="us">無事Call</th></tr></thead>
       <tbody>
@@ -190,7 +190,6 @@ export function home() {
         <tr><td>簡訊、網址、LINE</td><td>無</td><td>部分付費</td><td class="us">${icon('check', 'i-sm yes')} 免費，一個框全查</td></tr>
         <tr><td>官方涉詐網站比對</td><td>無</td><td>不公開</td><td class="us">${icon('check', 'i-sm yes')} ${fmt(gm?._meta?.count || 0)} 筆，每日同步</td></tr>
         <tr><td>判斷理由</td><td>無</td><td>只有標籤</td><td class="us">${icon('check', 'i-sm yes')} 逐條加減分</td></tr>
-        <tr><td>廣告</td><td>滿版、彈窗</td><td>免費版有廣告</td><td class="us">${icon('check', 'i-sm yes')} 沒有</td></tr>
         <tr><td>通訊錄</td><td>—</td><td>部分需上傳</td><td class="us">${icon('check', 'i-sm yes')} 永遠不碰</td></tr>
         <tr><td>需要安裝</td><td>不用</td><td>要</td><td class="us">${icon('check', 'i-sm yes')} 不用，可加到主畫面</td></tr>
         <tr><td>資料可追溯</td><td>匿名留言</td><td>不公開</td><td class="us">${icon('check', 'i-sm yes')} 公開審核紀錄</td></tr>
