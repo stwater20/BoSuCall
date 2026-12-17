@@ -1,0 +1,41 @@
+name: 回報可疑號碼
+description: 回報詐騙、推銷或騷擾電話。維護者審核後加上 verified 標籤即會進入公開資料庫。
+title: "[回報] "
+labels: ["report"]
+body:
+  - type: input
+    id: number
+    attributes:
+      label: 號碼
+      description: 例如 0912345678 或 +85512345678
+    validations:
+      required: true
+  - type: dropdown
+    id: category
+    attributes:
+      label: 類型
+      options:
+        - scam_police
+        - scam_shopping
+        - scam_invest
+        - scam_family
+        - scam_bank
+        - scam_job
+        - scam_romance
+        - scam_other
+        - wangiri
+        - telemarketing
+        - debt
+        - survey
+        - robocall
+        - harassment
+        - delivery
+        - business
+        - safe
+    validations:
+      required: true
+  - type: textarea
+    id: note
+    attributes:
+      label: 說明
+      description: 發生了什麼？請不要填寫你自己的個人資料。

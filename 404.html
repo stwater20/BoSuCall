@@ -1,0 +1,34 @@
+<!DOCTYPE html>
+<html lang="zh-Hant-TW">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>BoSuCall 不速Call — 網頁版來電風險查詢</title>
+<meta name="description" content="不用裝 App、不上傳通訊錄的網頁版來電辨識。輸入電話號碼，立即分析詐騙風險、國碼、號段與社群回報；也能檢查可疑簡訊與網址。">
+<meta name="theme-color" content="#0b1020">
+<meta property="og:title" content="BoSuCall 不速Call — 這通電話該不該接？">
+<meta property="og:description" content="網頁版來電風險分析：可解釋的風險分數、簡訊與網址照妖鏡、透明社群回報，隱私優先。">
+<meta property="og:type" content="website">
+<link rel="icon" href="assets/icon.svg" type="image/svg+xml">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="stylesheet" href="assets/css/style.css">
+<script type="application/ld+json">
+{"@context":"https://schema.org","@type":"WebApplication","name":"BoSuCall 不速Call","applicationCategory":"SecurityApplication","operatingSystem":"Any","offers":{"@type":"Offer","price":"0","priceCurrency":"TWD"},"inLanguage":"zh-TW"}
+</script>
+</head>
+<body>
+<header class="top">
+  <a href="#/" class="logo"><img src="assets/icon.svg" alt="" width="28" height="28"><span>BoSu<b>Call</b></span><small>不速Call</small></a>
+  <nav class="nav">
+    <a href="#/">查號碼</a><a href="#/scan">查簡訊</a><a href="#/report">回報</a><a href="#/my">我的名單</a><a href="#/biz">企業方案</a>
+  </nav>
+</header>
+<main id="view" class="wrap"><noscript>請開啟 JavaScript 以使用 BoSuCall。</noscript></main>
+<footer class="foot wrap">
+  <div>社群資料庫：<b id="db-count">0</b> 筆公開審核回報 · <a href="#/about">隱私與承諾</a> · <a href="https://github.com/stwater20/BoSuCall" target="_blank" rel="noopener">GitHub</a></div>
+  <div class="muted small">風險分數僅供參考，請以 <a href="tel:165">165 反詐騙專線</a> 查證為準。BoSuCall 與任何來電辨識服務無關。</div>
+</footer>
+<div id="toast" role="status" aria-live="polite"></div>
+<script type="module" src="assets/js/app.js"></script>
+</body>
+</html>

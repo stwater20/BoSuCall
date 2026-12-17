@@ -1,0 +1,18 @@
+{
+  "_meta": {
+    "description": "已人工查核的官方/公共服務號碼。key 為 E.164 或短碼。新增請附公開來源連結。",
+    "updated": "2026-12-17"
+  },
+  "110": { "name": "警察局報案專線", "verified": true, "source": "內政部警政署" },
+  "112": { "name": "行動電話緊急求救", "verified": true, "source": "國家通訊傳播委員會" },
+  "119": { "name": "消防救護專線", "verified": true, "source": "內政部消防署" },
+  "113": { "name": "保護專線", "verified": true, "source": "衛生福利部" },
+  "165": { "name": "反詐騙諮詢專線", "verified": true, "source": "內政部警政署刑事警察局", "warning": "165 不會主動打電話要求你轉帳、監管帳戶或提供存摺。" },
+  "1999": { "name": "縣市政府市民服務熱線", "verified": true, "source": "各縣市政府" },
+  "1925": { "name": "安心專線（24 小時心理諮詢）", "verified": true, "source": "衛生福利部" },
+  "1922": { "name": "防疫專線", "verified": true, "source": "衛生福利部疾病管制署" },
+  "1950": { "name": "消費者服務專線", "verified": true, "source": "行政院消費者保護處" },
+  "1955": { "name": "外籍勞工諮詢保護專線", "verified": true, "source": "勞動部" },
+  "1957": { "name": "福利諮詢專線", "verified": true, "source": "衛生福利部" },
+  "1966": { "name": "長照專線", "verified": true, "source": "衛生福利部" }
+}

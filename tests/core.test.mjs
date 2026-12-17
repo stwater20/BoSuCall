@@ -1,0 +1,58 @@
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { parseNumber, toKey } from '../assets/js/numbering.js';
+import { analyze } from '../assets/js/engine.js';
+import { analyzeText, analyzeUrl } from '../assets/js/scan.js';
+import { parseIssueBody, build } from '../scripts/build-reports.mjs';
+
+const db = { known: { '165': { name: '反詐騙諮詢專線', verified: true } }, reports: {}, local: [] };
+
+test('台灣手機各種寫法都正規化成同一個 key', () => {
+  for (const n of ['0912-345-678', '0912 345 678', '+886 912 345 678', '+8860912345678', '886912345678'.replace(/^/, '+'), '００９１２３４５６７８'.slice(1)]) {
+    assert.equal(toKey(n), '+886912345678', n);
+  }
+});
+
+test('號段辨識', () => {
+  assert.equal(parseNumber('02-2345-6789').kind, 'landline');
+  assert.equal(parseNumber('0800-123-456').kind, 'tollfree');
+  assert.equal(parseNumber('070-1234-5678').kind, 'voip');
+  assert.equal(parseNumber('0204-123-456').kind, 'premium');
+  assert.equal(parseNumber('002-855-12345678').cc, '855');
+  assert.equal(parseNumber('+422 1234567').kind, 'unassigned');
+  assert.equal(parseNumber('02-234-567').valid, false);
+});
+
+test('風險排序合理', () => {
+  const s = (n) => analyze(n, db).score;
+  assert.ok(s('165') < 10);
+  assert.ok(s('+422 1234567') >= 80);
+  assert.ok(s('+855 12 345 678') > s('+81 3 1234 5678'));
+  assert.ok(s('0204123456') > s('0912345678'));
+});
+
+test('社群回報會影響分數', () => {
+  const key = '+886912345678';
+  const base = analyze(key, db).score;
+  const withReports = analyze(key, { ...db, reports: { [key]: { reports: [{ category: 'scam_police' }, { category: 'scam_police' }] } } }).score;
+  assert.ok(withReports >= base + 30);
+});
+
+test('詐騙簡訊與正常訊息', () => {
+  assert.equal(analyzeText('您的帳戶涉及洗錢案，地檢署將凍結資產，請配合監管帳戶，偵查不公開不要告訴家人').level, 'danger');
+  assert.equal(analyzeText('晚上一起吃飯嗎？七點在捷運站').level, 'safe');
+});
+
+test('網址分析', () => {
+  assert.ok(analyzeUrl('https://www.gov.tw').score === 0);
+  assert.ok(analyzeUrl('http://gov-tw-etax.top/login').score >= 60);
+  assert.ok(analyzeUrl('https://reurl.cc/abc').score >= 25);
+});
+
+test('Issue 表單解析與彙整', () => {
+  const body = '### 號碼\n\n0912-345-678\n\n### 類型\n\nscam_shopping\n\n### 說明\n\n假蝦皮客服';
+  assert.deepEqual(parseIssueBody(body), { number: '0912-345-678', category: 'scam_shopping', note: '假蝦皮客服' });
+  const out = build([{ body, created_at: '2026-12-01T00:00:00Z', html_url: 'x' }, { body: '### 號碼\n\nabc\n\n### 類型\n\nnope' }]);
+  assert.equal(out._meta.count, 1);
+  assert.equal(out['+886912345678'].reports[0].category, 'scam_shopping');
+});

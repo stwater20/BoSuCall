@@ -1,0 +1,11 @@
+{
+  "name": "bosucall",
+  "private": true,
+  "type": "module",
+  "description": "BoSuCall 不速Call — 網頁版來電風險查詢（純靜態，部署於 GitHub Pages）",
+  "scripts": {
+    "test": "node --test tests/*.test.mjs",
+    "dev": "python3 -m http.server 8000",
+    "build:reports": "node scripts/build-reports.mjs"
+  }
+}
