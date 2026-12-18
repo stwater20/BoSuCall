@@ -1,7 +1,7 @@
 {
   "_meta": {
     "description": "社群回報彙整。由 GitHub Issues（標籤 verified）經 scripts/build-reports.mjs 自動產生，請勿手動編輯。",
-    "generated": null,
+    "generated": "2026-12-18T09:31:38.879Z",
     "count": 0
   }
 }
