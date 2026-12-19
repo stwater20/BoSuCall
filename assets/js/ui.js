@@ -32,7 +32,7 @@ export function shareUrl() {
   return m ? `${location.origin}/?${m[1]}=${m[2]}` : location.origin + location.pathname;
 }
 export const REPO = 'stwater20/BoSuCall';
-export const COFFEE = 'https://ko-fi.com/stwater20';
+export const COFFEE = 'https://sectools.tw/support';
 // 導流：所有連到 sectools.tw 的連結都帶 UTM
 export const st = (campaign, path = '/tools') => `https://sectools.tw${path}?utm_source=bosucall&utm_medium=referral&utm_campaign=${campaign}`;
 

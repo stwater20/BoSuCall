@@ -183,8 +183,8 @@ export function about() {
       <div style="margin-top:16px">${sectoolsCard('about', '更多免費資安工具', 'SecTools.tw：免費線上資安工具、資安教學與防詐演練')}</div>
       <a class="st-card coffee-card" style="margin-top:12px" href="${COFFEE}" target="_blank" rel="noopener">
         <span class="ico-tile t-warn">${icon('heart')}</span>
-        <span class="grow"><b>喜歡無事Call？請我喝杯咖啡</b><small>無事Call 免費、免註冊。你的支持能讓資料每天更新、功能持續改進。</small></span>
-        <span class="go">Ko-fi ${icon('external', 'i-sm')}</span></a>
+        <span class="grow"><b>贊助一杯咖啡</b><small>無事Call 免費、免註冊。你的支持能讓資料每天更新、功能持續改進。</small></span>
+        <span class="go">贊助說明</span></a>
     </div>`,
   };
 }

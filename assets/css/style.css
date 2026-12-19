@@ -853,7 +853,8 @@ ol.rules-big { padding: 0; margin: 0; }
   .cc-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .num-list { grid-template-columns: 1fr; }
 }
-.coffee-card { background: linear-gradient(100deg, color-mix(in srgb, var(--warn) 12%, var(--surface)), color-mix(in srgb, var(--warn) 3%, var(--surface)) 80%); }
+.coffee-card { background: var(--surface); }
+.coffee-card .go, .coffee-card .grow b { font-weight: 500; }
 
 .grid > *, .split > *, .stack > * { min-width: 0; }
 .checker-embed .checker-tabs { display: none; }
