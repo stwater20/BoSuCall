@@ -72,7 +72,7 @@ function mobileMenu() {
     ['/my', 'user', '我的', '紀錄、封鎖名單、設定'], ['/about', 'lock', '隱私與評分方法', '我們的承諾']];
   const s = sheet(`<nav class="mobile-nav">${items.map(([h, i, t, d]) => `<a href="${h}">${icon(i)}<span>${t}<small>${d}</small></span></a>`).join('')}
     <a href="https://sectools.tw/tools?utm_source=bosucall&utm_medium=referral&utm_campaign=mobile_menu" target="_blank" rel="noopener">${icon('grid')}<span>更多資安工具 ↗<small>sectools.tw</small></span></a>
-    <a href="https://buymeacoffee.com/stwater20" target="_blank" rel="noopener">${icon('heart')}<span>請我喝杯咖啡 ↗<small>支持無事Call 持續免費</small></span></a></nav>`, { title: '無事Call' });
+    <a href="https://ko-fi.com/stwater20" target="_blank" rel="noopener">${icon('heart')}<span>請我喝杯咖啡 ↗<small>支持無事Call 持續免費</small></span></a></nav>`, { title: '無事Call' });
   s.el.addEventListener('click', (e) => { if (e.target.closest('a')) s.close(); });
 }
 
