@@ -182,7 +182,7 @@ export function about() {
         <p class="small muted" style="margin:0">風險分數是依公開規則與社群回報計算的參考資訊，不代表對任何號碼、網站或帳號持有人的指控。來電顯示可以被竄改，請以 165 及官方管道查證為準。無事Call 與任何電信業者、來電辨識服務或政府機關無隸屬關係。若你的號碼被誤判，請到 <a href="https://github.com/${REPO}/issues" target="_blank" rel="noopener">GitHub</a> 申訴。</p></section>
       <div style="margin-top:16px">${sectoolsCard('about', '更多免費資安工具', 'SecTools.tw：免費線上資安工具、資安教學與防詐演練')}</div>
       <a class="st-card coffee-card" style="margin-top:12px" href="${COFFEE}" target="_blank" rel="noopener">
-        <span class="ico-tile t-warn">${icon('heart')}</span>
+        <span class="ico-tile t-warn">${icon('coffee')}</span>
         <span class="grow"><b>小額贊助</b><small>無事Call 免費、免註冊。你的支持能讓資料每天更新、功能持續改進。</small></span>
         <span class="go">贊助說明</span></a>
     </div>`,
