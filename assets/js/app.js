@@ -9,6 +9,7 @@ import { number, url, message, line, batch } from './views/check.js';
 import { intel } from './views/intel.js';
 import { guideList, guideDetail, help, quiz, howto } from './views/learn.js';
 import { report, my, about } from './views/me.js';
+import { call } from './views/call.js';
 import { ccList, ccDetail, numbersHub } from './views/numbers.js';
 
 const main = $('#main');
@@ -18,7 +19,7 @@ const ROUTES = {
   '': () => home(), n: (a) => (a ? number(a) : home()), u: (a) => (a ? url(a) : home()), line: (a) => (a ? line(a) : home()),
   msg: () => message(), batch: () => batch(), intel: () => intel(), guide: (a) => (a ? guideDetail(a) : guideList()),
   help: (a) => help(a), quiz: () => quiz(), howto: (a) => howto(a), report: (a) => report(a), my: (a) => my(a || 'history'), about: () => about(),
-  cc: (a) => (a ? ccDetail(a) : ccList()), numbers: () => numbersHub(),
+  cc: (a) => (a ? ccDetail(a) : ccList()), numbers: () => numbersHub(), call: () => call(),
 };
 const NAV = { '': 'home', n: 'home', u: 'home', line: 'home', msg: 'home', batch: 'home', intel: 'intel', guide: 'guide', help: 'help', my: 'my' };
 
@@ -51,6 +52,7 @@ async function render() {
   try { view = await ROUTES[name](arg); } catch (e) { console.error(e); view = { title: '發生錯誤 — 無事Call', html: `<div class="page wrap"><h1 class="h1">糟糕，出了點問題</h1><p class="lead">請重新整理，或回到<a href="/">首頁</a>。</p></div>` }; }
   clearTimeout(slow); if (my !== seq) return;
   const swap = () => {
+    window.speechSynthesis?.cancel();
     main.innerHTML = view.html; main.removeAttribute('aria-busy');
     document.title = (priv && PRIVATE_TITLE[name]) || view.title; current = view;
     const canon = document.querySelector('link[rel=canonical]'); if (canon) canon.href = new URL(location.pathname, SITE).href;
@@ -75,13 +77,27 @@ function syncHeader() {
 }
 
 function mobileMenu() {
-  const items = [['/', 'search', '查詢', '電話、簡訊、網址、LINE'], ['/intel', 'chart', '詐騙情報', '警政署資料統計'], ['/guide', 'book', '詐騙手法圖鑑', '16 種常見手法'], ['/help', 'lifebuoy', '被騙了怎麼辦', '緊急處理步驟'],
+  const items = [['/', 'search', '查詢', '電話、簡訊、網址、LINE'], ['/call', 'phoneIn', '他說了什麼？', '講電話時馬上判斷'], ['/intel', 'chart', '詐騙情報', '警政署資料統計'], ['/guide', 'book', '詐騙手法圖鑑', '16 種常見手法'], ['/help', 'lifebuoy', '被騙了怎麼辦', '緊急處理步驟'],
     ['/cc', 'globe', '國碼查詢', '+855、+63 是哪裡'], ['/numbers', 'hash', '號碼總覽', '165、070、0800 是什麼'], ['/batch', 'list', '批次查詢', '一次檢查很多號碼'], ['/quiz', 'star', '防詐小測驗', '兩分鐘測防詐力'], ['/report', 'flag', '回報', '號碼、網址、LINE ID'], ['/howto', 'smartphone', '手機使用教學', '加到主畫面、從簡訊分享'],
     ['/my', 'user', '我的', '紀錄、封鎖名單、設定'], ['/about', 'lock', '隱私與評分方法', '我們的承諾']];
   const s = sheet(`<nav class="mobile-nav">${items.map(([h, i, t, d]) => `<a href="${h}">${icon(i)}<span>${t}<small>${d}</small></span></a>`).join('')}
     <a href="https://sectools.tw/tools?utm_source=bosucall&utm_medium=referral&utm_campaign=mobile_menu" target="_blank" rel="noopener">${icon('grid')}<span>更多資安工具 ↗<small>sectools.tw</small></span></a>
     <a href="https://sectools.tw/support" target="_blank" rel="noopener">${icon('coffee')}<span>小額贊助<small>支持無事Call 持續免費</small></span></a></nav>`, { title: '無事Call' });
   s.el.addEventListener('click', (e) => { if (e.target.closest('a')) s.close(); });
+}
+
+// 唸出結論；再按一次停止
+function speak(btn) {
+  const synth = window.speechSynthesis;
+  if (!synth) return toast('這個瀏覽器不支援朗讀', 'info');
+  const label = $('span', btn); const on = btn.classList.contains('speaking');
+  synth.cancel(); if (on) return;
+  const u = new SpeechSynthesisUtterance(btn.dataset.speak);
+  u.lang = 'zh-TW'; u.rate = .9;
+  const voice = synth.getVoices().find((v) => /^zh[-_](TW|Hant)/i.test(v.lang)); if (voice) u.voice = voice;
+  const done = () => { btn.classList.remove('speaking'); label.textContent = '唸給我聽'; };
+  u.onend = done; u.onerror = done;
+  btn.classList.add('speaking'); label.textContent = '停止'; synth.speak(u);
 }
 
 // PWA 安裝
@@ -112,6 +128,7 @@ document.addEventListener('click', async (e) => {
   else if (t.matches('[data-menu-btn]')) { const m = t.closest('[data-menu]'); const open = !m.classList.contains('open'); m.classList.toggle('open', open); t.setAttribute('aria-expanded', open); }
   else if (t.matches('[data-install]')) install();
   else if (t.matches('[data-open-qr]')) openQR();
+  else if (t.matches('[data-speak]')) speak(t);
   else if (t.matches('[data-copy]')) copyText(t.dataset.copy, t.dataset.copyMsg);
   else if (t.matches('[data-share-card]')) {
     const data = t.dataset.shareCard === 'message' ? $('#msg-out')?._share : current?.share;

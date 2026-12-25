@@ -26,11 +26,11 @@ export const CATEGORIES = {
 const SCAM_CATS = new Set(Object.keys(CATEGORIES).filter((k) => k.startsWith('scam_') || k === 'wangiri'));
 
 export function verdictOf(score) {
-  if (score >= 80) return { level: 'danger', label: '極高風險', advice: '不要接、不要回撥。若已通話並被要求操作 ATM、網銀或給驗證碼，立刻掛斷並撥打 165。' };
-  if (score >= 55) return { level: 'warn', label: '高風險', advice: '建議不接聽。若接聽，絕不提供個資、驗證碼，也不要依指示操作任何轉帳。' };
-  if (score >= 30) return { level: 'caution', label: '需留意', advice: '可能是推銷或陌生來電。接聽時先問清楚對方身分，再自行用官方管道回撥確認。' };
-  if (score >= 10) return { level: 'neutral', label: '資訊不足', advice: '目前沒有明顯風險訊號。陌生號碼仍建議「一聽、二掛、三查證」。' };
-  return { level: 'safe', label: '低風險', advice: '目前看起來是正常號碼或官方號碼。仍要注意：來電顯示可以被竄改。' };
+  if (score >= 80) return { level: 'danger', label: '極高風險', say: '不要接，也不要回撥。', advice: '若已通話並被要求操作 ATM、網銀或給驗證碼，立刻掛斷並撥打 165。' };
+  if (score >= 55) return { level: 'warn', label: '高風險', say: '先不要接。', advice: '若接聽，絕不提供個資、驗證碼，也不要依指示操作任何轉帳。' };
+  if (score >= 30) return { level: 'caution', label: '需留意', say: '可以接，但別急著給資料。', advice: '可能是推銷或陌生來電。接聽時先問清楚對方身分，再自行用官方管道回撥確認。' };
+  if (score >= 10) return { level: 'neutral', label: '資訊不足', say: '看不出問題，但也不能保證安全。', advice: '陌生號碼建議「一聽、二掛、三查證」。' };
+  return { level: 'safe', label: '低風險', say: '看起來是正常號碼。', advice: '仍要注意：來電顯示可以被竄改，只要對方要求轉帳就掛斷。' };
 }
 
 /**
@@ -62,6 +62,9 @@ export function analyze(raw, db) {
       add(0, '注意：真的 110/119 不會打來要求你轉帳或提供帳戶', 'info'); break;
     case 'gov': add(-30, `政府服務短碼：${p.name}`, 'safe');
       if (key === '165') add(0, '165 是「你打過去」的專線。若有人自稱 165 打來並要求轉帳、監管帳戶，就是詐騙', 'info'); break;
+    case 'smscode': add(0, `${p.kindLabel}${p.name === '金融機構' || p.name === '政府機關' ? '' : `，代碼對應${p.name}`}`, 'info');
+      add(0, '這種代碼只用來傳簡訊，不會打電話給你。如果是「來電」顯示這個號碼，就是竄改的', 'info');
+      add(0, '寄件號碼仍可能被偽基地台冒用：簡訊要你點連結、輸入密碼或驗證碼時，改從官方 App 確認', 'info'); break;
     case 'premium': add(35, '020X 是付費語音號碼，回撥會被收取高額費用'); break;
     case 'voip': add(12, '070 網路電話申請門檻低、可跨境使用，是詐騙常用號段之一（但也有正常企業使用）'); break;
     case 'tollfree': add(-10, '0800/0809 免付費號碼多為企業客服，申請需公司資料', 'safe');

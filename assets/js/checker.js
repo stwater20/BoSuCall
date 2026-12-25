@@ -71,6 +71,7 @@ function grow(t) { t.style.height = 'auto'; t.style.height = Math.min(t.scrollHe
 export function bindChecker(root = document) {
   $$('[data-checker]', root).forEach((form) => {
     const t = form.q;
+    t.placeholder = phOf(MODES[form.dataset.mode] || MODES.auto); // 預先產生的 HTML 是桌機版文字，手機會被切掉
     const setMode = (mode) => {
       form.dataset.mode = mode; const m = MODES[mode];
       $$('.seg [data-mode]', form).forEach((b) => b.setAttribute('aria-pressed', b.dataset.mode === mode));

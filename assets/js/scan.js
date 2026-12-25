@@ -1,5 +1,7 @@
 // BoSuCall — 可疑簡訊／訊息／網址分析（全部在瀏覽器內執行）
 
+import { parseNumber, smsCode } from './numbering.js';
+
 const RULES = [
   { id: 'installment', cat: '假網購／解除分期', w: 40, re: /(解除|取消)(分期|設定|扣款)|重複扣款|(誤|被|錯)設(定)?(為|成)?(批發商|經銷商|VIP|會員|分期)|升級(成)?(VIP|高級會員)|訂單(設定)?錯誤/ },
   { id: 'atm', cat: '操作 ATM／網銀', w: 35, re: /(到|去).{0,4}ATM|ATM.{0,6}(操作|解除|設定)|網(路)?銀(行)?.{0,6}(操作|認證|解除)|無卡(提款|存款)/ },
@@ -134,7 +136,34 @@ export function analyzeUrl(raw) {
 /** 照妖鏡會辨識的話術類別（顯示在頁面上） */
 export const RULE_CATS = [...new Set(RULES.map((r) => r.cat))];
 
-export function analyzeText(text) {
+const CLAIM_GOV = /監理(站|所|服務)|健保(署|局)|國稅局|稅務|(交通)?罰(單|鍰)|政府|內政部|衛福部|勞保局|普發|補助款/;
+const CLAIM_BANK = /銀行|信用卡|網銀|金控|刷卡|帳戶/;
+/** 寄件號碼和內容對不對得上 */
+export function checkSender(sender, text) {
+  const raw = String(sender || '').trim(); const out = [];
+  if (!raw) return out;
+  const add = (w, t) => out.push({ delta: w, text: t, kind: w > 0 ? 'risk' : 'info' });
+  const gov = CLAIM_GOV.test(text); const bank = !gov && CLAIM_BANK.test(text); const link = extractUrls(text).length > 0;
+  // 署名成機關或銀行、又要你做事：不是朋友閒聊提到，而是冒名
+  const posing = link && (/^\s*[【\[〔]/.test(text) || /繳|更新|驗證|補件|登入|點(擊|選|此)|逾期|停用|凍結|異常/.test(text));
+  const code = smsCode(raw); const p = parseNumber(raw);
+  if (code) {
+    if (code.type === 'gov' && bank) add(20, '111 是政府專用代碼，不會用來發銀行簡訊');
+    else if (code.type === 'bank' && gov) add(20, `${raw} 是金融業代碼，不會用來發政府通知`);
+    else add(0, `${raw} 是${code.label}${code.type === 'bank' && code.name !== '金融機構' ? `（${code.name}）` : ''}。但寄件號碼可能被偽基地台冒用，有連結仍要從官方 App 確認`);
+    return out;
+  }
+  const from = /@/.test(raw) ? '電子郵件帳號' : p.scope === 'intl' ? '國際號碼' : p.kind === 'mobile' ? '個人手機門號' : null;
+  if (from && gov) add(posing ? 65 : 35, `自稱政府機關，卻用${from}傳送。政府專屬簡訊代碼是 111`);
+  else if (from && bank) add(posing ? 65 : 35, `自稱銀行，卻用${from}傳送。銀行專屬簡訊代碼是 68 開頭`);
+  else if (from && link) add(20, `用${from}傳送網址，是詐騙簡訊常見的方式`);
+  else if (from && from !== '個人手機門號') add(15, `寄件者是${from}`);
+  else if (gov) add(10, '自稱政府機關，但寄件號碼不是政府專屬的 111');
+  else add(0, '寄件號碼看不出明顯問題，請以內容判斷為主');
+  return out;
+}
+
+export function analyzeText(text, sender = '') {
   const hits = [];
   let score = 0;
   for (const r of RULES) {
@@ -145,7 +174,8 @@ export function analyzeText(text) {
   const urlMax = urls.reduce((a, u) => Math.max(a, u.score), 0);
   if (urls.length) score += Math.round(urlMax * 0.6) + 5;
   const phones = (text.match(/(\+?\d[\d\s-]{6,}\d)/g) || []).map((s) => s.trim()).filter((s) => s.replace(/\D/g, '').length >= 7);
-  // 組合加乘：「要求行動」+「權威/利誘」
+  const from = checkSender(sender, text);
+  score += from.reduce((a, x) => a + x.delta, 0);
   if (urls.some((u) => u.gov)) score = Math.max(score, 95);
   const ids = new Set(hits.map((h) => h.cat));
   if (ids.size >= 3) score += 15;
@@ -155,7 +185,7 @@ export function analyzeText(text) {
   if (score >= 70) { label = '極可能是詐騙'; level = 'danger'; }
   else if (score >= 45) { label = '高度可疑'; level = 'warn'; }
   else if (score >= 20) { label = '有可疑特徵'; level = 'caution'; }
-  return { score, level, label, hits, urls, phones: [...new Set(phones)] };
+  return { score, level, label, hits, urls, sender: from, phones: [...new Set(phones)] };
 }
 
 // ---------- LINE ID ----------

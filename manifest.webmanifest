@@ -42,6 +42,17 @@
   ],
   "shortcuts": [
     {
+      "name": "他說了什麼？（講電話時）",
+      "short_name": "通話檢查",
+      "url": "/call/",
+      "icons": [
+        {
+          "src": "/assets/img/icon-192.png",
+          "sizes": "192x192"
+        }
+      ]
+    },
+    {
       "name": "檢查簡訊",
       "short_name": "簡訊",
       "url": "/msg/",

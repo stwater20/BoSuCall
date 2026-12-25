@@ -12,7 +12,7 @@ export const SITE = 'https://bosucall.sectools.tw/';
 
 // ---------- 路由 ----------
 /** 有預先產生 HTML 的頁面（給搜尋引擎），網址統一以 / 結尾 */
-export const STATIC_ROUTES = ['msg', 'batch', 'intel', 'guide', 'help', 'quiz', 'howto', 'about', 'cc', 'numbers'];
+export const STATIC_ROUTES = ['msg', 'batch', 'intel', 'guide', 'help', 'quiz', 'howto', 'about', 'cc', 'numbers', 'call'];
 /** 帶有查詢內容的頁面：連結寫成 /n/#0912…，內容放在 # 後面（不會送到伺服器），
  *  開啟後立刻收進 history.state，網址列只剩 /n/，統計與廣告程式讀不到使用者查了什麼。 */
 export const QUERY_ROUTES = ['n', 'u', 'line', 'report'];
@@ -93,6 +93,9 @@ export function signalList(signals) {
 export function todoList(items) {
   return `<ul class="todo">${items.map(([ok, t]) => `<li><span class="tk ${ok ? '' : 'no'}">${icon(ok ? 'check' : 'x')}</span><span>${t}</span></li>`).join('')}</ul>`;
 }
+
+/** 唸出結論：給看小字吃力的人。實際朗讀在 app.js（data-speak） */
+export const speakBtn = (text) => `<button type="button" class="btn btn-ghost" data-speak="${esc(text)}">${icon('volume')}<span>唸給我聽</span></button>`;
 
 export function sectoolsCard(campaign, title, text) {
   return `<a class="st-card" href="${st(campaign)}" target="_blank" rel="noopener">

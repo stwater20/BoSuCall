@@ -94,7 +94,7 @@ export function ccDetail(code) {
   const faq = [
     [`+${x.code} 打來要接嗎？`, x.unassigned ? '不要接。這個國碼不存在，代表來電顯示被竄改，不會是正常來電。' : x.risk >= 2 ? `如果你沒有${x.name}的親友或業務往來，建議不要接。接了也不要提供個資、驗證碼，更不要依指示操作轉帳。` : '如果你有在當地的親友、工作或網購往來，可能是正常來電；不認識的話，不接也沒關係。'],
     [`回撥 +${x.code} 會被收費嗎？`, x.unassigned ? '這個國碼打不通。但若是被轉接到其他高費率號碼，仍可能產生費用，所以不要回撥。' : `會。回撥國際電話會依你的電信方案收取國際通話費${wang ? '，這類國碼的回撥費率可能特別高' : ''}。不確定是誰就不要回撥。`],
-    [`怎麼封鎖 +${x.code} 開頭的來電？`, 'iPhone 可以開啟「設定 › App › 電話 › 將未知來電者靜音」；Android 可以在電話 App 的「封鎖號碼」中封鎖「未知號碼」。也可以把號碼加入無事Call 的封鎖名單，匯出後匯入手機通訊錄封鎖。'],
+    [`怎麼封鎖 +${x.code} 開頭的來電？`, 'Android 有些電話 App 和來電辨識 App 可以依開頭數字封鎖。iPhone 不能依國碼封鎖，只能一個一個封鎖號碼，或把未知來電全部靜音；但靜音也會漏掉外送、醫院、新客戶的電話，常接陌生電話的人不建議開。也可以把號碼加入無事Call 的封鎖名單，匯出到手機。'],
   ];
   return {
     title: x.unassigned ? `+${x.code} 是哪裡的電話？不存在的國碼，來電顯示被竄改 — 無事Call` : `+${x.code} 是哪裡的電話？${x.name}國碼來電要接嗎 — 無事Call`,
@@ -173,6 +173,13 @@ export function numbersHub() {
       <section style="margin-top:36px"><div class="cc-group-head"><h2 class="h3">官方與公共服務號碼</h2><span class="count">${known.length} 個</span></div>
         <p class="small muted" style="margin:4px 0 14px">這些號碼是讓你「打過去」的。如果有人用這些號碼打來，要求你轉帳、監管帳戶或給驗證碼，就是詐騙——來電顯示可以被竄改。</p>
         <div class="num-list">${known.map(([k, v]) => `<a href="/n/${numberSlug(k)}/" class="num-row"><code>${esc(k)}</code><span>${esc(v.name)}</span><small>${esc(v.source || '')}</small>${icon('right', 'i-sm')}</a>`).join('')}</div></section>
+      <section style="margin-top:36px"><h2 class="h3">官方簡訊代碼</h2>
+        <p class="small muted" style="margin:4px 0 14px">這些代碼只用來傳簡訊，不會打電話給你。寄件號碼仍可能被冒用，有連結時請改從官方 App 確認。</p>
+        <div class="grid g2">
+          <div class="card num-type"><div class="row-between"><span class="ico-tile">${icon('bank')}</span><code class="num-code">111</code></div><h3>政府機關</h3><p>政府專屬簡訊代碼。自稱監理站、健保署，卻用手機門號或國際號碼傳來，就要懷疑。</p></div>
+          <div class="card num-type"><div class="row-between"><span class="ico-tile">${icon('card')}</span><code class="num-code">68＋銀行代碼</code></div><h3>銀行與金融業</h3><p>例如合作金庫代碼 006，簡訊就由 68006 發送。各家銀行陸續啟用，不是每家都有。</p></div>
+        </div>
+        <a class="btn btn-soft btn-sm" style="margin-top:14px" href="/msg">${icon('message', 'i-sm')}連同寄件號碼檢查簡訊</a></section>
       ${reported.length ? `<section style="margin-top:36px"><div class="cc-group-head"><h2 class="h3">社群回報的號碼</h2><span class="count">${reported.length} 個</span></div>
         <div class="num-list" style="margin-top:14px">${reported.map((r) => `<a href="/n/${numberSlug(r.key)}/" class="num-row"><code>${esc(r.key)}</code><span>${r.count} 則公開審核回報</span>${icon('right', 'i-sm')}</a>`).join('')}</div></section>` : ''}
       <section style="margin-top:36px" class="card card-soft"><div class="row-between" style="gap:16px;flex-wrap:wrap">

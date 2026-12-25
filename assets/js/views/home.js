@@ -107,6 +107,7 @@ export function home() {
       ${checkerHTML({ autofocus: true })}
       <div class="examples"><span>試試看</span>${EXAMPLES.map(([q, l, lv]) => `<a class="ex lv-${lv}" href="${exHref(q)}"><i></i><b>${esc(q)}</b>${esc(l)}</a>`).join('')}</div>
       ${recent()}
+      <a class="call-link" href="/call/"><span class="ico-tile t-warn">${icon('phoneIn')}</span><span class="grow"><b>正在講電話？看他說了什麼</b><small>勾選對方說的話，馬上知道該不該掛斷</small></span>${icon('right')}</a>
     </div>
     ${phoneMock()}
   </div>

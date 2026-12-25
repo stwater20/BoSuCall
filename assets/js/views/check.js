@@ -1,4 +1,4 @@
-import { icon, esc, enc, fmt, gauge, signalList, todoList, badge, crumbs, empty, sectoolsCard, phoneLevel, urlLevel, LEVELS, splitHost, SITE, $ } from '../ui.js';
+import { icon, esc, enc, fmt, gauge, signalList, todoList, badge, crumbs, empty, sectoolsCard, speakBtn, phoneLevel, urlLevel, LEVELS, splitHost, SITE, $ } from '../ui.js';
 import { checkerHTML, bindChecker } from '../checker.js';
 import { analyze, CATEGORIES } from '../engine.js';
 import { parseNumber, sanitize, toKey, UNASSIGNED_CC } from '../numbering.js';
@@ -45,21 +45,31 @@ const TODO = {
   },
 };
 
-function verdictBlock({ level, score, label, kicker, title, meta, advice, actions, extra = '', caption = '風險分數' }) {
+function verdictBlock({ level, score, label, kicker, title, meta, say, advice, actions, extra = '', caption = '風險分數' }) {
   return `<section class="verdict lv-${level}">
     <div class="verdict-main">${gauge(score, level, { caption })}
       <div><div class="row" style="gap:8px">${badge(level, label)}<span class="tiny faint">${esc(kicker)}</span></div>
         <h1 class="verdict-title">${esc(title)}</h1><div class="verdict-meta">${meta}</div></div></div>
     ${extra}
-    <div class="verdict-advice">${icon(LEVELS[level]?.icon || 'info')}<span>${advice}</span></div>
-    <div class="verdict-actions">${actions}</div>
+    <div class="verdict-advice">${icon(LEVELS[level]?.icon || 'info')}<div><b class="verdict-say">${esc(say)}</b>${advice}</div></div>
+    <div class="verdict-actions">${actions}${speakBtn(`${label}。${say}${String(advice).replace(/<[^>]+>/g, '')}`)}</div>
   </section>`;
 }
+
+/** 一句話結論：先講該怎麼做，再看分數 */
+const SAY = {
+  url: { danger: '不要打開這個網址。', warn: '先不要打開。', caution: '先確認是不是官網。', safe: '沒有發現異常。' },
+  message: { danger: '這是詐騙的機率很高，不要點也不要回。', warn: '先不要點連結、不要回覆。', caution: '先查證，再決定要不要理它。', safe: '沒有發現詐騙話術。' },
+  line: { danger: '不要加這個帳號。', warn: '先不要加好友。', caution: '加好友前先查證。', neutral: '從名稱看不出問題。' },
+};
+const callCard = () => `<a class="call-link" href="/call/"><span class="ico-tile t-warn">${icon('phoneIn')}</span><span class="grow"><b>已經接了？看他說了什麼</b><small>勾選對方說的話，馬上知道該不該掛斷</small></span>${icon('right')}</a>`;
+const fixLink = (key) => `<a class="small link-u fix-link" href="/report/#${enc('fix:' + key)}">判斷有誤？申請更正</a>`;
 
 // ---------- 電話 ----------
 export function number(raw) {
   const res = analyze(raw, { ...db, local: db.local });
-  const p = res.parsed; const v = res.verdict;
+  const p = res.parsed; const sms = p.kind === 'smscode';
+  const v = sms ? { ...res.verdict, say: '這是傳簡訊用的代碼。', advice: '它不會打電話給你；來電顯示這個號碼就是假的。簡訊裡有連結時，改從官方 App 確認。' } : res.verdict;
   pushHistory({ type: 'phone', key: res.key, display: p.display, score: res.score, level: v.level });
   const blocked = store.get('block', []).includes(res.key);
   const variants = (p.variants || []).slice(0, 4);
@@ -84,7 +94,7 @@ export function number(raw) {
       ${crumbs([['/', '首頁'], [null, '電話號碼']])}
       <div style="height:14px"></div>
       ${verdictBlock({
-        level: v.level, score: res.score, label: v.label, kicker: '電話號碼', title: p.display, meta, advice: esc(v.advice),
+        level: v.level, score: res.score, label: v.label, kicker: '電話號碼', title: p.display, meta, say: v.say, advice: esc(v.advice),
         actions: `<a class="btn" href="/report/#${enc(res.key)}">${icon('flag')}回報這個號碼</a>
           <button class="btn ${blocked ? 'btn-on' : 'btn-ghost'}" data-block="${esc(res.key)}" data-display="${esc(p.display)}">${icon('ban')}${blocked ? '已封鎖' : '加入封鎖'}</button>
           ${shareBtn('phone')}`,
@@ -94,7 +104,9 @@ export function number(raw) {
           <section class="card"><div class="card-head"><h2>${icon('activity')}判斷依據</h2><span class="count">${res.signals.length} 項</span></div>
             ${signalList(res.signals)}
             <div class="score-math">基準 15（任何陌生號碼）${res.signals.filter((s) => s.delta).map((s) => (s.delta > 0 ? ' + ' : ' − ') + Math.abs(s.delta)).join('')} → <b style="color:var(--text)">${res.score}</b>（上下限 0–100）</div>
+            ${fixLink(res.key)}
           </section>
+          ${official || sms ? '' : callCard()}
           ${official ? `<section class="card"><div class="card-head"><h2>${icon('help')}${esc(p.display)} 會打電話給你嗎？</h2></div>
             <p class="muted" style="margin:0 0 10px">${esc(p.display)} 是「${esc(known.name)}」，主要是讓民眾<b>撥打過去</b>的號碼${known.source ? `（${esc(known.source)}）` : ''}。</p>
             <p class="muted" style="margin:0">來電顯示可以被竄改。如果有人用 ${esc(p.display)} 打給你，要求轉帳、監管帳戶、提供存摺或驗證碼，<b>一定是詐騙</b>：直接掛斷，再自己撥打 ${esc(p.display)} 查證。</p></section>` : ''}
@@ -125,7 +137,7 @@ export function number(raw) {
       </div>
       <div style="margin-top:28px">${slimSearch('phone', '')}</div>
     </div>`,
-    share: { kind: '這通電話', title: p.display, sub: [p.kindLabel, p.region, p.country?.name].filter(Boolean).join('・'), score: res.score, level: v.level, label: v.label, reasons, advice: v.advice },
+    share: { kind: '這通電話', title: p.display, sub: [p.kindLabel, p.region, p.country?.name].filter(Boolean).join('・'), score: res.score, level: v.level, label: v.label, reasons, advice: v.say + v.advice },
     mount: (root) => bindChecker(root),
   };
 }
@@ -162,7 +174,7 @@ export async function url(raw) {
         level, score: r.gov ? 100 : r.score, label, kicker: '網址', title: host || raw,
         meta: `<span>${icon('link')}<span class="mono">${esc(defang(raw).slice(0, 60))}</span></span>`,
         extra: r.gov ? `<div class="gov-banner">${icon('siren')}<div><b>命中警政署「遭停止解析涉詐網站」清單</b><div class="small muted">${esc(r.gov.host)}${r.gov.n ? '・' + esc(r.gov.n) : ''}　資料來源：政府資料開放平臺 #176455</div></div></div>` : '',
-        advice,
+        say: SAY.url[level], advice,
         actions: `<a class="btn" href="/report/#${enc('url:' + (host || raw))}">${icon('flag')}回報網址</a>
           <button class="btn btn-ghost" data-copy="${esc(defang(raw))}" data-copy-msg="已複製安全格式（不能直接點開）">${icon('copy')}複製安全格式</button>${shareBtn('url')}`,
       })}
@@ -172,7 +184,8 @@ export async function url(raw) {
             <div class="url-anatomy">${anatomy}</div>
             <div class="url-legend"><span>標色的是<b style="color:var(--text)">真正的網域</b>，前面的字都可以亂取</span></div></section>
           <section class="card"><div class="card-head"><h2>${icon('activity')}判斷依據</h2><span class="count">${r.signals.length} 項</span></div>
-            ${r.signals.length ? signalList(r.signals) : empty('shieldCheck', '沒有發現異常特徵', '不在警政署涉詐清單中，也沒有短網址、怪網域、假冒品牌等特徵。')}</section>
+            ${r.signals.length ? signalList(r.signals) : empty('shieldCheck', '沒有發現異常特徵', '不在警政署涉詐清單中，也沒有短網址、怪網域、假冒品牌等特徵。')}
+            ${host ? fixLink('url:' + host) : ''}</section>
           ${host ? communityCard(key, reports, 'url:' + host) : ''}
         </div>
         <aside class="stack sticky-col" style="--gap:16px">
@@ -221,7 +234,8 @@ export function message() {
         <p class="lead">把可疑的簡訊、LINE 訊息、Email 整段貼上。內容只在你的瀏覽器分析，不會上傳。</p></div>
       <section class="card msg-input" style="margin-top:12px">
         <form data-msg class="form">
-          <textarea class="textarea" name="t" rows="6" placeholder="例如：【中華郵政】您的包裹因地址不完整無法投遞，請點擊連結更新…" required>${esc(pending)}</textarea>
+          <textarea class="textarea" name="t" rows="6" placeholder="例如：【中華郵政】您的包裹因地址不完整無法投遞，請點擊連結更新…" aria-label="可疑訊息內容" required>${esc(pending)}</textarea>
+          <label class="sender"><span>寄件號碼 <small>選填</small></span><input class="input" name="from" autocomplete="off" placeholder="例如 111、68006、+63…" value="${esc(sessionStorage.getItem('bsc:from') || '')}"></label>
           <div class="row-between"><div class="row">${SAMPLES.map(([l], i) => `<button type="button" class="tool-btn" data-sample="${i}">${esc(l)}</button>`).join('')}</div>
             <div class="row"><button type="button" class="btn btn-ghost" data-paste-msg>${icon('paste')}貼上</button><button class="btn btn-brand" type="submit">${icon('search')}分析訊息</button></div></div>
         </form>
@@ -247,14 +261,14 @@ export function message() {
       const f = $('[data-msg]', root);
       const run = async () => {
         const text = f.t.value.trim(); if (!text) return;
-        sessionStorage.setItem('bsc:msg', text);
+        sessionStorage.setItem('bsc:msg', text); sessionStorage.setItem('bsc:from', f.from.value.trim());
         const hosts = extractUrls(text).map(hostOfUrl).filter(Boolean);
         await ensureGov(hosts);
-        renderMsg($('#msg-out', root), text);
+        renderMsg($('#msg-out', root), text, f.from.value);
       };
       f.addEventListener('submit', (e) => { e.preventDefault(); run(); });
       root.addEventListener('click', async (e) => {
-        const s = e.target.closest('[data-sample]'); if (s) { f.t.value = SAMPLES[+s.dataset.sample][1]; run(); }
+        const s = e.target.closest('[data-sample]'); if (s) { f.t.value = SAMPLES[+s.dataset.sample][1]; f.from.value = ''; run(); }
         if (e.target.closest('[data-paste-msg]')) { try { f.t.value = await navigator.clipboard.readText(); run(); } catch { f.t.focus(); } }
       });
       if (pending) run();
@@ -262,23 +276,26 @@ export function message() {
   };
 }
 
-function renderMsg(out, text) {
-  const r = analyzeText(text);
+function renderMsg(out, text, sender) {
+  const r = analyzeText(text, sender);
   const gov = r.urls.some((u) => u.gov);
   const level = gov ? 'danger' : r.level;
   pushHistory({ type: 'message', key: text.slice(0, 40), display: text.slice(0, 18) + (text.length > 18 ? '…' : ''), score: r.score, level });
-  const advice = r.score >= 45 ? '不要點連結、不要回覆、不要加 LINE。若已輸入資料或付款，立刻聯絡銀行並撥 165。' : r.score >= 20 ? '有一些可疑特徵。任何要你點連結、輸入帳密或付款的訊息，都應改從官方管道確認。' : '沒有命中已知詐騙特徵。仍要留意：要你點連結、給資料或轉帳的訊息，都先查證。';
-  out.innerHTML = `<div style="margin-top:20px" class="stack">
+  const advice = r.score >= 45 ? '也不要加對方的 LINE。若已輸入資料或付款，立刻聯絡銀行並撥 165。' : r.score >= 20 ? '有一些可疑特徵。任何要你點連結、輸入帳密或付款的訊息，都應改從官方管道確認。' : '沒有命中已知詐騙特徵。仍要留意：要你點連結、給資料或轉帳的訊息，都先查證。';
+  const spoof = r.sender.some((x) => x.delta >= 20);
+  const headline = r.hits.length ? `命中 ${r.hits.length} 種詐騙話術` : spoof ? '寄件號碼和內容對不上' : '沒有命中詐騙話術';
+  out.innerHTML = `<div style="margin-top:20px;--gap:16px" class="stack">
     ${verdictBlock({
-      level, score: r.score, label: gov ? '含警政署公告涉詐網站' : r.label, kicker: '訊息分析', title: r.hits.length ? `命中 ${r.hits.length} 種詐騙話術` : '沒有命中詐騙話術',
+      level, score: r.score, label: gov ? '含警政署公告涉詐網站' : r.label, kicker: '訊息分析', title: headline,
       meta: `<span>${icon('message')}${text.length} 字</span>${r.urls.length ? `<span>${icon('link')}${r.urls.length} 個網址</span>` : ''}${r.phones.length ? `<span>${icon('phone')}${r.phones.length} 個電話</span>` : ''}`,
       extra: gov ? `<div class="gov-banner">${icon('siren')}<div><b>訊息中的網址已被警政署停止解析</b><div class="small muted">確定是涉詐網站，請直接刪除這則訊息。</div></div></div>` : '',
-      advice, actions: `${shareBtn('message')}<a class="btn btn-ghost" href="/help">${icon('lifebuoy')}已經上當了？</a>`,
+      say: SAY.message[level], advice, actions: `${shareBtn('message')}<a class="btn btn-ghost" href="/help">${icon('lifebuoy')}已經上當了？</a>`,
     })}
-    <div class="split" style="margin-top:4px">
+    <div class="split">
       <div class="stack" style="--gap:16px">
         <section class="card"><div class="card-head"><h2>${icon('search')}原文標示</h2><span class="tiny faint"><mark style="background:color-mix(in srgb,var(--danger) 16%,transparent)">話術</mark>　<mark style="background:color-mix(in srgb,var(--warn) 16%,transparent)">網址</mark></span></div>
           <div class="msg-view">${highlight(text, r)}</div></section>
+        ${r.sender.length ? `<section class="card"><div class="card-head"><h2>${icon('phone')}寄件號碼</h2></div>${signalList(r.sender)}</section>` : ''}
         ${r.hits.length ? `<section class="card"><div class="card-head"><h2>${icon('alert')}話術特徵</h2><span class="count">${r.hits.length}</span></div>
           <ul class="signals">${r.hits.map((h) => `<li class="sig sig-risk"><span class="sig-d">+${h.w}</span><span><b>${esc(h.cat)}</b>　<span class="muted">「${esc(h.match)}」</span></span></li>`).join('')}</ul></section>` : ''}
         ${r.urls.length ? `<section class="card"><div class="card-head"><h2>${icon('link')}訊息中的網址</h2></div><div class="links">${r.urls.map((u) => { const lv = u.gov ? 'danger' : urlLevel(u.score); return `<a href="/u/#${enc(u.raw)}" class="lv-${lv}"><span class="score-chip">${u.gov ? '官方' : u.score}</span><span class="mono grow" style="overflow:hidden;text-overflow:ellipsis">${esc(defang(u.raw))}</span>${icon('right')}</a>`; }).join('')}</div></section>` : ''}
@@ -289,7 +306,7 @@ function renderMsg(out, text) {
         ${sectoolsCard('scan_' + level, '想學會自己判斷？', 'SecTools.tw 防詐演練與資安教學')}
       </aside>
     </div></div>`;
-  out._share = { kind: '這則訊息', title: r.hits.length ? `命中 ${r.hits.length} 種詐騙話術` : '訊息分析', sub: text.slice(0, 28) + (text.length > 28 ? '…' : ''), score: r.score, level, label: gov ? '含涉詐網站' : r.label, reasons: [...(gov ? ['網址已被警政署停止解析'] : []), ...r.hits.map((h) => `${h.cat}：「${h.match}」`)], advice };
+  out._share = { kind: '這則訊息', title: r.hits.length || spoof ? headline : '訊息分析', sub: text.slice(0, 28) + (text.length > 28 ? '…' : ''), score: r.score, level, label: gov ? '含涉詐網站' : r.label, reasons: [...r.sender.filter((x) => x.delta > 0).map((x) => x.text), ...(gov ? ['網址已被警政署停止解析'] : []), ...r.hits.map((h) => `${h.cat}：「${h.match}」`)], advice };
   import('../ui.js').then((m) => m.animate(out));
   out.scrollIntoView({ behavior: 'smooth', block: 'start' });
 }
@@ -313,13 +330,13 @@ export function line(raw) {
       <div style="height:14px"></div>
       ${verdictBlock({
         level, score, label, kicker: 'LINE ID', title: r.id,
-        meta: `<span>${icon('chat')}${r.id.startsWith('@') ? '官方帳號格式' : '個人帳號格式'}</span>`, advice,
+        meta: `<span>${icon('chat')}${r.id.startsWith('@') ? '官方帳號格式' : '個人帳號格式'}</span>`, say: SAY.line[level], advice,
         actions: `<a class="btn" href="/report/#${enc('line:' + r.id)}">${icon('flag')}回報帳號</a><a class="btn btn-ghost" target="_blank" rel="noopener" href="https://165dashboard.tw/">${icon('external')}到 165 查詢</a>${shareBtn('line')}`,
       })}
       <div class="split" style="margin-top:20px">
         <div class="stack" style="--gap:16px">
           <section class="card"><div class="card-head"><h2>${icon('activity')}判斷依據</h2></div>${signalList(signals)}
-            <p class="tiny faint" style="margin:14px 0 0">警政署的涉詐 LINE ID 資料集已下架（改由 LINE 直接處置帳號），所以這裡依帳號名稱規則與社群回報判斷。</p></section>
+            <p class="tiny faint" style="margin:14px 0 0">警政署的涉詐 LINE ID 資料集已下架（改由 LINE 直接處置帳號），所以這裡依帳號名稱規則與社群回報判斷。</p>${fixLink('line:' + r.id)}</section>
           ${communityCard(key, reports, 'line:' + r.id)}
         </div>
         <aside class="stack sticky-col" style="--gap:16px">

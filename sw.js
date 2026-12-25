@@ -1,10 +1,10 @@
 // 離線快取：頁面 network-first（拿到最新的預先產生 HTML），靜態資源 stale-while-revalidate，資料 network-first
-const V = 'bsc-v6';
+const V = 'bsc-v7';
 const SHELL = [
   '/', '/manifest.webmanifest', '/assets/css/style.css', '/assets/icon.svg', '/assets/img/icon-192.png',
   '/assets/js/app.js', '/assets/js/ui.js', '/assets/js/icons.js', '/assets/js/store.js', '/assets/js/data.js', '/assets/js/checker.js',
   '/assets/js/detect.js', '/assets/js/sharecard.js', '/assets/js/content.js', '/assets/js/engine.js', '/assets/js/numbering.js', '/assets/js/scan.js',
-  '/assets/js/views/home.js', '/assets/js/views/check.js', '/assets/js/views/intel.js', '/assets/js/views/learn.js', '/assets/js/views/me.js', '/assets/js/views/numbers.js',
+  '/assets/js/views/home.js', '/assets/js/views/check.js', '/assets/js/views/intel.js', '/assets/js/views/learn.js', '/assets/js/views/me.js', '/assets/js/views/numbers.js', '/assets/js/views/call.js', '/assets/js/callcheck.js',
   '/data/known.json', '/data/reports.json', '/data/gov/meta.json', '/data/gov-rumors.json',
 ];
 self.addEventListener('install', (e) => { e.waitUntil(caches.open(V).then((c) => c.addAll(SHELL)).then(() => self.skipWaiting())); });

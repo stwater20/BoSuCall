@@ -129,6 +129,16 @@ export const COUNTRY_CODES = {
 /** 已知「不存在/未分配」但常被詐騙集團顯示在來電上的國碼前綴 */
 export const UNASSIGNED_CC = ['422', '424', '425', '426', '427', '428', '429', '801', '802', '803', '804', '805', '806', '807', '809', '830', '831', '832', '833', '834', '835', '836', '837', '838', '839', '969', '978', '990', '997', '999'];
 
+/** 金融機構代碼（常見銀行）→ 名稱，用來解讀 68 開頭的簡訊代碼 */
+const BANKS = { '004': '臺灣銀行', '005': '土地銀行', '006': '合作金庫', '007': '第一銀行', '008': '華南銀行', '009': '彰化銀行', '012': '台北富邦', '013': '國泰世華', '017': '兆豐銀行', '050': '臺灣企銀', '700': '中華郵政', '803': '聯邦銀行', '805': '遠東銀行', '806': '元大銀行', '807': '永豐銀行', '808': '玉山銀行', '809': '凱基銀行', '810': '星展銀行', '812': '台新銀行', '822': '中國信託', '823': '將來銀行', '824': '連線銀行', '826': '樂天銀行' };
+/** 官方專屬簡訊代碼；不是就回傳 null */
+export function smsCode(raw) {
+  const s = sanitize(raw);
+  if (s === '111') return { type: 'gov', name: '政府機關', label: '政府專屬簡訊代碼' };
+  const m = s.match(/^68(\d{3})\d?$/);
+  return m ? { type: 'bank', name: BANKS[m[1]] || '金融機構', label: '金融業專屬簡訊代碼' } : null;
+}
+
 /** 只保留數字與開頭的 + */
 export function sanitize(raw) {
   const s = String(raw || '').trim()
@@ -211,6 +221,10 @@ export function parseNumber(raw) {
     out.variants = [clean, '00' + d];
     return out;
   }
+
+  // 官方簡訊代碼：111（政府）、68＋金融機構代碼（金融業）。只用來傳簡訊，不會打電話
+  const sms = smsCode(clean);
+  if (sms) return Object.assign(out, { scope: 'short', kind: 'smscode', kindLabel: sms.label, name: sms.name, valid: true, display: clean, variants: [clean] });
 
   // 短碼
   if (SHORT_CODES[clean]) {

@@ -25,6 +25,7 @@ Object.assign(db, { known: read('data/known.json'), reports: read('data/reports.
 
 const { home } = await import('../assets/js/views/home.js');
 const { message, batch, number } = await import('../assets/js/views/check.js');
+const { call } = await import('../assets/js/views/call.js');
 const { ccList, ccDetail, numbersHub, reportedNumbers, ALL_CC, ccInfo } = await import('../assets/js/views/numbers.js');
 const { numberSlug } = await import('../assets/js/numbering.js');
 const { intel } = await import('../assets/js/views/intel.js');
@@ -42,6 +43,8 @@ const crumbLd = (items) => ({ '@type': 'BreadcrumbList', itemListElement: items.
 const pages = [
   { path: '/', view: home(), priority: '1.0', freq: 'daily' },
   { path: '/msg/', view: message(), desc: '把可疑簡訊、LINE 訊息整段貼上，自動標出「解除分期」「監管帳戶」「保證獲利」等 19 類詐騙話術，並拆出裡面的網址與電話檢查。', priority: '0.9' },
+  { path: '/call/', view: call(), desc: '接到可疑電話怎麼辦？勾選對方說的話：要你操作 ATM、唸驗證碼、別掛電話、偵查不公開…馬上知道是不是詐騙、該不該掛斷。號碼查不到也能判斷。', priority: '0.9',
+    ld: [crumbLd([['首頁', '/'], ['他說了什麼', '/call/']])] },
   { path: '/intel/', view: intel(), desc: `警政署 165 公告的 ${n} 筆涉詐網站統計：每月停止解析數量、被假冒的產業、常見網域後綴，以及最新的 165 詐騙闢謠。每天自動同步政府開放資料。`, priority: '0.9', freq: 'daily' },
   { path: '/guide/', view: guideList(), desc: `台灣最常見的 ${GUIDE.length} 種詐騙手法：解除分期、假投資、假檢警、猜猜我是誰、假網拍…每一種的常見台詞、破綻與處理方式。`, priority: '0.9',
     ld: [{ '@type': 'ItemList', itemListElement: GUIDE.map((g, i) => ({ '@type': 'ListItem', position: i + 1, url: `${SITE}/guide/${g.id}/`, name: g.title })) }, crumbLd([['首頁', '/'], ['詐騙手法圖鑑', '/guide/']])] },
@@ -113,7 +116,7 @@ function page({ path: p, view, desc, ld = [] }, { noindex = false, shell = false
     // 換掉載入骨架，放入真正的內容（JS 載入後會用同一份畫面接手）
     html = html.replace(/(<main id="main"[^>]*>)[\s\S]*?(\s*<noscript>)/, (m, a, b) => `${a}\n${view.html}\n${b}`);
     // 目前頁面的導覽高亮
-    const nav = { '': 'home', msg: 'home', batch: 'home', n: 'home', cc: 'home', numbers: 'home', intel: 'intel', guide: 'guide', help: 'help' }[p.split('/')[1]];
+    const nav = { '': 'home', msg: 'home', batch: 'home', n: 'home', cc: 'home', numbers: 'home', call: 'home', intel: 'intel', guide: 'guide', help: 'help' }[p.split('/')[1]];
     if (nav) html = html.replace(new RegExp(`data-nav="${nav}"`, 'g'), `data-nav="${nav}" class="on"`);
   }
   html = html.replace(/<b id="gov-count">[^<]*<\/b>/, `<b id="gov-count">${n}</b>`)

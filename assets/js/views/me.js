@@ -19,7 +19,50 @@ function describe(raw) {
 }
 const TYPE_LABEL = { phone: ['phone', '電話'], url: ['link', '網址'], line: ['chat', 'LINE ID'] };
 
+/** 誤標更正：號碼主人或知情的人說明，公開處理 */
+function dispute(target) {
+  const d = describe(target); const shown = d?.display || target;
+  return {
+    title: '申請更正判斷結果 — 無事Call',
+    html: `<div class="page wrap">
+      <div class="page-head">${crumbs([['/', '首頁'], [null, '申請更正']])}<h1 class="h1">判斷有誤？告訴我們</h1>
+        <p class="lead">號碼、網站或帳號被誤標，會影響正常的人。說明原因，我們會公開處理。</p></div>
+      <div class="split" style="margin-top:20px">
+        <section class="card"><form data-dispute class="form">
+          <label class="field"><span>要更正的對象</span><input class="input" name="target" required value="${esc(shown)}" autocomplete="off"></label>
+          <label class="field"><span>你和它的關係</span><select class="select" name="rel"><option>這是我的號碼、網站或帳號</option><option>我認識使用的人或公司</option><option>我只是發現判斷不對</option></select></label>
+          <label class="field"><span>哪裡不對？</span><textarea class="textarea" name="note" rows="4" maxlength="500" required placeholder="例：這是我們診所的預約專線，官網 example.com 上查得到"></textarea></label>
+          <p class="small muted" style="margin:0">送出後會開啟 GitHub 頁面，需要 GitHub 帳號。<b>內容和號碼會公開</b>，請不要填寫個資。</p>
+          <button class="btn btn-brand btn-lg" type="submit">${icon('flag')}前往送出</button>
+        </form></section>
+        <aside class="stack sticky-col" style="--gap:16px">
+          <section class="card"><div class="card-head"><h2>${icon('info')}會怎麼處理</h2></div>
+            <dl class="fix-how"><dt>被人誤報</dt><dd>確認後撤下那則回報，資料會自動重新產生。</dd>
+              <dt>規則判斷錯誤</dt><dd>調整評分規則，所有人的結果一起修正。</dd>
+              <dt>在警政署清單上</dt><dd>清單由警政署公告，我們不能修改，請洽 <a class="link-u" href="tel:165">165</a>。</dd></dl></section>
+          <section class="card card-soft"><p class="small muted" style="margin:0 0 12px">想先讓自己的手機顯示正確？可以在這台裝置上標成安全。</p>
+            <button class="btn btn-ghost btn-sm" type="button" data-mark-safe>${icon('check', 'i-sm')}在我的手機標成安全</button></section>
+        </aside>
+      </div></div>`,
+    mount(root) {
+      const f = $('[data-dispute]', root);
+      f.addEventListener('submit', (e) => {
+        e.preventDefault();
+        const body = `### 更正對象\n${f.target.value.trim()}\n\n### 關係\n${f.rel.value}\n\n### 說明\n${f.note.value.trim()}\n\n<!-- 由無事Call 網頁產生 -->`;
+        window.open(`https://github.com/${REPO}/issues/new?labels=dispute&title=${enc(`[更正] ${f.target.value.trim()}`)}&body=${enc(body)}`, '_blank', 'noopener');
+      });
+      $('[data-mark-safe]', root).addEventListener('click', () => {
+        const key = reportKey(target); if (!key || !d) return toast('看不出要標記的對象', 'alert');
+        const reps = store.get('reports', []).filter((r) => r.key !== key);
+        reps.unshift({ key, type: d.type, display: d.display, category: 'safe', note: '', date: new Date().toISOString() });
+        store.set('reports', reps); toast('已在這台裝置標成安全');
+      });
+    },
+  };
+}
+
 export function report(raw = '') {
+  if (/^fix:/.test(raw)) return dispute(raw.slice(4));
   const d = describe(raw);
   const init = d ? (d.type === 'url' ? 'url:' + d.display : d.type === 'line' ? 'line:' + d.display : d.display) : '';
   return {
@@ -40,7 +83,7 @@ export function report(raw = '') {
             <ol class="steps"><li><div><h3>你的回報成為一則 GitHub Issue</h3><p>內容公開，任何人都能檢視。</p></div></li>
               <li><div><h3>維護者確認後加上 verified 標籤</h3><p>避免惡意抹黑正常商家。</p></div></li>
               <li><div><h3>每天自動彙整進資料庫</h3><p>每一筆都附審核紀錄連結，可追溯。</p></div></li></ol></section>
-          <section class="card card-soft"><p class="small muted" style="margin:0">號碼被誤報？請到 <a href="https://github.com/${REPO}/issues" target="_blank" rel="noopener">GitHub Issues</a> 申訴。</p></section>
+          <section class="card card-soft"><p class="small muted" style="margin:0">號碼被誤標？<a class="link-u" href="/report/#fix:">申請更正</a></p></section>
         </aside>
       </div></div>`,
     mount(root) {

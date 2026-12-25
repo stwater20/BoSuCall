@@ -146,3 +146,36 @@ test('新增話術：遠端 App、假票券', () => {
   assert.ok(analyzeText('五月天演唱會門票原價轉讓私訊').hits.some((h) => h.id === 'ticket'));
   assert.equal(typeof analyzeText('請到ATM操作').hits[0].i, 'number');
 });
+
+test('官方簡訊代碼不會被當成假號碼', async () => {
+  const { analyze } = await import('../assets/js/engine.js');
+  for (const n of ['111', '68006', '680041', '68824']) {
+    const a = analyze(n, {});
+    assert.equal(a.parsed.kind, 'smscode', n); assert.ok(a.score < 30, `${n} ${a.score}`);
+  }
+  assert.notEqual(analyze('6812345', {}).parsed.kind, 'smscode'); // 沒有區碼的市話
+});
+
+test('寄件號碼與內容對不上會加分，對得上不減分', async () => {
+  const { analyzeText } = await import('../assets/js/scan.js');
+  const t = '【監理站】您有一筆交通罰單未繳，請至 https://example.com 繳納';
+  const base = analyzeText(t).score;
+  assert.ok(analyzeText(t, '0912345678').score >= base + 35);
+  assert.ok(analyzeText(t, '+639171234567').score >= base + 35);
+  assert.ok(analyzeText(t, '68006').score > base);
+  assert.equal(analyzeText(t, '111').score, base);
+  assert.equal(analyzeText(t, '0912345678').level, 'danger'); // 冒名機關＋手機門號＋網址
+  assert.notEqual(analyzeText('我在銀行，地圖給你 https://maps.google.com', '0912345678').level, 'danger'); // 朋友閒聊提到銀行
+  assert.equal(analyzeText('媽，我晚點到家', '0912345678').score, analyzeText('媽，我晚點到家').score);
+});
+
+test('他說了什麼：要錢要密碼就是詐騙，只有自稱身分不下定論', async () => {
+  const { judgeCall, CALL_ITEMS } = await import('../assets/js/callcheck.js');
+  const { GUIDE } = await import('../assets/js/content.js');
+  assert.equal(judgeCall([]), null);
+  assert.equal(judgeCall(['bank']).level, 'caution');
+  assert.equal(judgeCall(['bank', 'line']).level, 'warn');
+  assert.equal(judgeCall(['bank', 'otp']).level, 'danger');
+  for (const x of CALL_ITEMS) assert.ok(GUIDE.some((g) => g.id === x.guide), x.id);
+  assert.equal(new Set(CALL_ITEMS.map((x) => x.id)).size, CALL_ITEMS.length);
+});
