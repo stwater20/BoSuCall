@@ -70,10 +70,10 @@ export function intel() {
         <p class="lead">整理內政部警政署公開的涉詐網站與 165 闢謠資料，每天自動同步。資料更新：${fetched}</p></div>
       ${!total ? `<div class="card" style="margin-top:16px">${empty('database', '資料同步中', '政府開放資料尚未完成第一次同步，請稍後再來。')}</div>` : `
       <div class="kpi-row" style="margin-top:20px">
-        <div class="card kpi"><span class="kpi-v" data-count="${total}">0</span><span class="kpi-l">涉詐網站已停止解析</span><span class="kpi-s">近 ${months.length} 個月累計</span></div>
-        <div class="card kpi"><span class="kpi-v" data-count="${last?.[1] || 0}">0</span><span class="kpi-l">${last ? last[0].slice(0, 4) + ' 年 ' + +last[0].slice(5) + ' 月新增' : '最新月份'}</span><span class="kpi-s">${prev ? (last[1] >= prev[1] ? '▲ ' : '▼ ') + fmt(Math.abs(last[1] - prev[1])) + ' 較上月' : ''}</span></div>
-        <div class="card kpi"><span class="kpi-v" data-count="${Math.round(total / Math.max(1, months.length) / 30)}">0</span><span class="kpi-l">平均每天新增</span><span class="kpi-s">個涉詐網站</span></div>
-        <div class="card kpi"><span class="kpi-v" data-count="${rumors.length}">0</span><span class="kpi-l">165 最新闢謠</span><span class="kpi-s">官方澄清</span></div>
+        <div class="card kpi"><span class="kpi-v">${fmt(total)}</span><span class="kpi-l">涉詐網站已停止解析</span><span class="kpi-s">近 ${months.length} 個月累計</span></div>
+        <div class="card kpi"><span class="kpi-v">${fmt(last?.[1] || 0)}</span><span class="kpi-l">${last ? last[0].slice(0, 4) + ' 年 ' + +last[0].slice(5) + ' 月新增' : '最新月份'}</span><span class="kpi-s">${prev ? (last[1] >= prev[1] ? '▲ ' : '▼ ') + fmt(Math.abs(last[1] - prev[1])) + ' 較上月' : ''}</span></div>
+        <div class="card kpi"><span class="kpi-v">${fmt(Math.round(total / Math.max(1, months.length) / 30))}</span><span class="kpi-l">平均每天新增</span><span class="kpi-s">個涉詐網站</span></div>
+        <div class="card kpi"><span class="kpi-v">${fmt(rumors.length)}</span><span class="kpi-l">165 最新闢謠</span><span class="kpi-s">官方澄清</span></div>
       </div>
       <section class="card" style="margin-top:16px"><div class="card-head"><h2>${icon('chart')}每月停止解析的涉詐網站數</h2><span class="tiny faint">單位：個網站</span></div>${monthlyChart(months)}</section>
       <div class="grid g2" style="margin-top:16px">

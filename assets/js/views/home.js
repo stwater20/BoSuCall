@@ -107,13 +107,13 @@ export function home() {
       ${checkerHTML({ autofocus: true })}
       <div class="examples"><span>試試看</span>${EXAMPLES.map(([q, l, lv]) => `<a class="ex lv-${lv}" href="${exHref(q)}"><i></i><b>${esc(q)}</b>${esc(l)}</a>`).join('')}</div>
       ${recent()}
-      <a class="call-link" href="/call/"><span class="ico-tile t-warn">${icon('phoneIn')}</span><span class="grow"><b>正在講電話？看他說了什麼</b><small>勾選對方說的話，馬上知道該不該掛斷</small></span>${icon('right')}</a>
+      <a class="call-link" href="/call/"><span class="ico-tile t-warn">${icon('phoneIn')}</span><span class="grow"><b>正在講電話？看他說了什麼</b><small>勾選他說的話，立刻知道要不要掛</small></span>${icon('right')}</a>
     </div>
     ${phoneMock()}
   </div>
 </section>
 
-<section class="section-tight hide-elder">
+<section class="section-tight hide-elder trust-strip">
   <div class="wrap">
     <div class="trust" style="justify-content:center">
       <span>${icon('database')}每日同步警政署 165 開放資料</span><span>${icon('lock')}分析在你的裝置上完成</span>
@@ -143,7 +143,7 @@ export function home() {
       <p class="lead">別的 App 只告訴你「疑似詐騙」。無事Call 把加分、扣分的原因一條條列出來，你可以自己判斷，也能拿去跟爸媽解釋為什麼不要接。</p>
       <div class="row" style="margin-top:8px"><a class="btn" href="/about#method">看評分方法 ${icon('arrow', 'i-sm')}</a><a class="btn btn-ghost" href="/n/#${enc(demo.key)}">看完整結果</a></div>
     </div>
-    <div class="card demo-card reveal lv-${demo.verdict.level}">
+    <div class="card demo-card lv-${demo.verdict.level}">
       <div class="row" style="gap:18px;margin-bottom:10px">${gauge(demo.score, demo.verdict.level, { size: 'gauge-sm' })}
         <div class="grow">${badge(demo.verdict.level, demo.verdict.label)}<div class="h3 tnum" style="margin-top:10px">${esc(demo.parsed.display)}</div><div class="small muted">${esc(demo.parsed.kindLabel)}・${esc(demo.parsed.country?.name || '')}</div></div></div>
       ${signalList(demo.signals)}
@@ -160,10 +160,10 @@ export function home() {
       <a class="btn btn-ghost" href="/intel">進入情報中心 ${icon('arrow', 'i-sm')}</a>
     </div>
     <div class="grid g4 reveal" style="margin-bottom:16px">
-      <div class="card kpi"><span class="kpi-v" data-count="${gm?._meta?.count || 0}">0</span><span class="kpi-l">涉詐網站已停止解析</span><span class="kpi-s">警政署刑事警察局</span></div>
-      <div class="card kpi"><span class="kpi-v" data-count="${last?.[1] || 0}">0</span><span class="kpi-l">${last ? +last[0].slice(5) + ' 月新增' : '最新月份'}</span><span class="kpi-s">${prev && last ? (last[1] >= prev[1] ? '比上月多 ' : '比上月少 ') + fmt(Math.abs(last[1] - prev[1])) : '—'}</span></div>
-      <div class="card kpi"><span class="kpi-v" data-count="${db.rumors?.items?.length || 0}">0</span><span class="kpi-l">165 詐騙闢謠</span><span class="kpi-s">最新官方澄清</span></div>
-      <div class="card kpi"><span class="kpi-v" data-count="${GUIDE.length}">0</span><span class="kpi-l">種詐騙手法圖鑑</span><span class="kpi-s">台詞、破綻、怎麼做</span></div>
+      <div class="card kpi"><span class="kpi-v">${fmt(gm?._meta?.count || 0)}</span><span class="kpi-l">涉詐網站已停止解析</span><span class="kpi-s">警政署刑事警察局</span></div>
+      <div class="card kpi"><span class="kpi-v">${fmt(last?.[1] || 0)}</span><span class="kpi-l">${last ? +last[0].slice(5) + ' 月新增' : '最新月份'}</span><span class="kpi-s">${prev && last ? (last[1] >= prev[1] ? '比上月多 ' : '比上月少 ') + fmt(Math.abs(last[1] - prev[1])) : '—'}</span></div>
+      <div class="card kpi"><span class="kpi-v">${fmt(db.rumors?.items?.length || 0)}</span><span class="kpi-l">165 詐騙闢謠</span><span class="kpi-s">最新官方澄清</span></div>
+      <div class="card kpi"><span class="kpi-v">${fmt(GUIDE.length)}</span><span class="kpi-l">種詐騙手法圖鑑</span><span class="kpi-s">台詞、破綻、怎麼做</span></div>
     </div>
     ${months.length ? `<div class="card reveal"><div class="card-head"><h3>${icon('chart')}每月停止解析的涉詐網站數</h3><span class="tiny faint">資料：政府資料開放平臺 #176455</span></div>${monthlyChart(months)}</div>` : ''}
   </div>
@@ -176,7 +176,7 @@ export function home() {
         <p class="lead">${GUIDE.length} 種台灣最常見的詐騙：他們會怎麼說、破綻在哪、你該怎麼做。</p></div>
       <a class="btn btn-ghost" href="/guide">看全部 ${icon('arrow', 'i-sm')}</a>
     </div>
-    <div class="grid g3">${GUIDE.slice(0, 6).map(guideCard).join('')}</div>
+    <div class="grid g3 guide-list guide-top">${GUIDE.slice(0, 6).map(guideCard).join('')}</div>
   </div>
 </section>
 
@@ -200,7 +200,7 @@ export function home() {
 
 <section class="section">
   <div class="wrap">
-    <div class="section-head center reveal"><span class="kicker">${icon('alert', 'i-sm')}三個絕對規則</span><h2 class="h2">記住這三條，擋掉九成詐騙。</h2></div>
+    <div class="section-head center reveal"><span class="kicker">${icon('alert', 'i-sm')}三個絕對規則</span><h2 class="h2">記住這三條，避開最常見的詐騙。</h2></div>
     <ol class="rules-big reveal">
       <li><span class="wm" aria-hidden="true">${icon('globe')}</span><b>政府、警察、銀行不會用 + 開頭的號碼打給你</b><p>也不會用電話辦案、要你轉帳到「監管帳戶」。</p></li>
       <li><span class="wm" aria-hidden="true">${icon('key')}</span><b>ATM 沒有「解除分期」，驗證碼不給任何人</b><p>要你去 ATM 操作、或報驗證碼的，一律是詐騙。</p></li>

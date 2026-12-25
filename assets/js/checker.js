@@ -6,13 +6,13 @@ import { analyze } from './engine.js';
 import { db } from './data.js';
 
 const MODES = {
-  auto: { label: '自動', icon: 'sparkles', ph: '貼上電話、簡訊、網址或 LINE ID', phs: '貼上號碼、簡訊或網址', im: 'text' },
+  auto: { label: '自動', icon: 'sparkles', ph: '貼上電話、簡訊、網址或 LINE ID', phs: '貼上號碼、簡訊或網址', phe: '貼上可疑的內容', im: 'text' },
   phone: { label: '電話', icon: 'phone', ph: '例如 0912-345-678 或 +855 12 345 678', phs: '例如 0912-345-678', im: 'tel' },
   message: { label: '簡訊', icon: 'message', ph: '把可疑的簡訊、LINE 訊息整段貼上', phs: '整段貼上可疑訊息', im: 'text' },
   url: { label: '網址', icon: 'link', ph: '例如 https://shopee-tw.top/refund', phs: '例如 shopee-tw.top', im: 'url' },
   line: { label: 'LINE', icon: 'chat', ph: 'LINE ID，例如 @abc123 或 invest888', phs: '例如 @abc123', im: 'text' },
 };
-const phOf = (m) => (matchMedia('(max-width: 560px)').matches ? m.phs : m.ph);
+const phOf = (m) => (!matchMedia('(max-width: 560px)').matches ? m.ph : 'elder' in (document.documentElement.dataset || {}) && m.phe ? m.phe : m.phs);
 
 export function checkerHTML({ mode = 'auto', value = '', autofocus = false } = {}) {
   const m = MODES[mode] || MODES.auto;
@@ -59,7 +59,7 @@ function preview(form) {
   if (d.type === 'phone') {
     const p = parseNumber(v);
     const s = analyze(v, db).score;
-    el.innerHTML = `<span class="dotlv lv-${phoneLevel(s)}"></span><span>${esc(p.kindLabel)}${p.region ? '・' + esc(p.region) : ''}${p.country ? '・' + esc(p.country.name) : ''}${p.valid ? '' : '・<b style="color:var(--danger)">格式可疑</b>'}</span>`;
+    el.innerHTML = `<span class="dotlv lv-${phoneLevel(s)}"></span><span>${esc(p.kindLabel)}${p.region ? '・' + esc(p.region) : ''}${p.country ? '・' + esc(p.country.name) : ''}${p.valid ? '' : '・<b style="color:var(--danger-t)">格式可疑</b>'}</span>`;
   } else {
     const label = { url: '網址', line: 'LINE ID', message: `訊息・${v.length} 字` }[d.type] || '';
     el.innerHTML = `${icon(MODES[d.type]?.icon || 'search', 'i-sm')}<span>將以「${label}」檢查</span>`;

@@ -19,14 +19,22 @@ function communityCard(key, reports, target) {
     ${rows.length ? `<div class="bars">${rows.map(([k, n]) => `<div class="bar-row lv-${scam(k) ? 'danger' : ['safe', 'business', 'delivery'].includes(k) ? 'safe' : 'warn'}"><span>${esc(CATEGORIES[k] || k)}</span><div class="bar-track"><i style="width:${(n / max) * 100}%"></i></div><b>${n}</b></div>`).join('')}</div>
       <ul class="notes">${reports.filter((r) => r.note).slice(0, 6).map((r) => `<li><span class="tiny faint">${esc((r.date || '').slice(0, 10))}${r.local ? '・你的回報' : r.source ? `・<a href="${esc(r.source)}" target="_blank" rel="noopener">公開審核紀錄</a>` : ''}</span>${esc(r.note)}</li>`).join('')}</ul>
       <a class="btn btn-soft btn-sm" style="margin-top:14px" href="/report/#${enc(target)}">${icon('flag', 'i-sm')}我也要回報</a>`
-    : empty('users', '還沒有人回報', '我們不會編造查詢次數或假留言。如果它找上你，你可以成為第一個回報的人。', `<a class="btn btn-sm" href="/report/#${enc(target)}">${icon('flag', 'i-sm')}成為第一個回報者</a>`)}
+    : `<div class="report-empty"><p>還沒有人回報。如果它找上你，回報能提醒其他人。</p><a class="btn btn-ghost btn-sm" href="/report/#${enc(target)}">${icon('flag', 'i-sm')}我要回報</a></div>`}
   </section>`;
 }
 
 function shareBtn(kind) { return `<button class="btn btn-ghost" data-share-card="${kind}">${icon('share')}分享給家人</button>`; }
 
 function slimSearch(mode, value) {
-  return `<div class="hide-elder" style="margin-bottom:18px">${checkerHTML({ mode, value })}</div>`;
+  return `<div style="margin-bottom:18px">${checkerHTML({ mode, value })}</div>`;
+}
+/** 結果頁頂端：麵包屑＋「再查一個」，點了直接展開輸入框 */
+function topRow(trail) {
+  return `<div class="crumb-row">${crumbs(trail)}<button type="button" class="btn btn-ghost btn-sm" data-again aria-expanded="false">${icon('search', 'i-sm')}再查一個</button></div><div class="again" hidden>${checkerHTML()}</div>`;
+}
+function bindAgain(root) {
+  const b = $('[data-again]', root); const box = $('.again', root); if (!b) return;
+  b.addEventListener('click', () => { box.hidden = !box.hidden; b.setAttribute('aria-expanded', !box.hidden); if (!box.hidden) $('.checker-input', box).focus(); });
 }
 
 const TODO = {
@@ -62,7 +70,7 @@ const SAY = {
   message: { danger: '這是詐騙的機率很高，不要點也不要回。', warn: '先不要點連結、不要回覆。', caution: '先查證，再決定要不要理它。', safe: '沒有發現詐騙話術。' },
   line: { danger: '不要加這個帳號。', warn: '先不要加好友。', caution: '加好友前先查證。', neutral: '從名稱看不出問題。' },
 };
-const callCard = () => `<a class="call-link" href="/call/"><span class="ico-tile t-warn">${icon('phoneIn')}</span><span class="grow"><b>已經接了？看他說了什麼</b><small>勾選對方說的話，馬上知道該不該掛斷</small></span>${icon('right')}</a>`;
+const callCard = () => `<a class="call-link" href="/call/"><span class="ico-tile t-warn">${icon('phoneIn')}</span><span class="grow"><b>已經接了？看他說了什麼</b><small>勾選他說的話，立刻知道要不要掛</small></span>${icon('right')}</a>`;
 const fixLink = (key) => `<a class="small link-u fix-link" href="/report/#${enc('fix:' + key)}">判斷有誤？申請更正</a>`;
 
 // ---------- 電話 ----------
@@ -91,8 +99,7 @@ export function number(raw) {
   return {
     title,
     html: `<div class="page wrap">
-      ${crumbs([['/', '首頁'], [null, '電話號碼']])}
-      <div style="height:14px"></div>
+      ${topRow([['/', '首頁'], [null, '電話號碼']])}
       ${verdictBlock({
         level: v.level, score: res.score, label: v.label, kicker: '電話號碼', title: p.display, meta, say: v.say, advice: esc(v.advice),
         actions: `<a class="btn" href="/report/#${enc(res.key)}">${icon('flag')}回報這個號碼</a>
@@ -119,7 +126,7 @@ export function number(raw) {
               ${!p.country && ccLink ? `<dt>國碼</dt><dd>+${esc(p.cc)} 不存在 <a class="link-u small" href="${ccLink}">為什麼？</a></dd>` : ''}
               ${p.e164 ? `<dt>國際格式</dt><dd><code>${esc(p.e164)}</code></dd>` : ''}
               ${p.national ? `<dt>國內格式</dt><dd><code>${esc(p.national)}</code></dd>` : ''}
-              <dt>格式檢查</dt><dd>${p.valid ? `<span style="color:var(--safe)">${icon('checkCircle', 'i-sm')} 合法號碼</span>` : `<span style="color:var(--danger)">${icon('xCircle', 'i-sm')} 不合法／可疑</span>`}</dd>
+              <dt>格式檢查</dt><dd>${p.valid ? `<span style="color:var(--safe-t)">${icon('checkCircle', 'i-sm')} 格式正確</span>` : `<span style="color:var(--danger-t)">${icon('xCircle', 'i-sm')} 不合法／可疑</span>`}</dd>
             </dl></section>
         </div>
         <aside class="stack sticky-col" style="--gap:16px">
@@ -138,7 +145,7 @@ export function number(raw) {
       <div style="margin-top:28px">${slimSearch('phone', '')}</div>
     </div>`,
     share: { kind: '這通電話', title: p.display, sub: [p.kindLabel, p.region, p.country?.name].filter(Boolean).join('・'), score: res.score, level: v.level, label: v.label, reasons, advice: v.say + v.advice },
-    mount: (root) => bindChecker(root),
+    mount: (root) => { bindChecker(root); bindAgain(root); },
   };
 }
 
@@ -168,8 +175,7 @@ export async function url(raw) {
   return {
     title: `${host || raw} 安全嗎？網址檢查 — 無事Call`,
     html: `<div class="page wrap">
-      ${crumbs([['/', '首頁'], [null, '網址檢查']])}
-      <div style="height:14px"></div>
+      ${topRow([['/', '首頁'], [null, '網址檢查']])}
       ${verdictBlock({
         level, score: r.gov ? 100 : r.score, label, kicker: '網址', title: host || raw,
         meta: `<span>${icon('link')}<span class="mono">${esc(defang(raw).slice(0, 60))}</span></span>`,
@@ -203,7 +209,7 @@ export async function url(raw) {
       <div style="margin-top:28px">${slimSearch('url', '')}</div>
     </div>`,
     share: { kind: '這個網址', title: host || raw, sub: r.gov ? '警政署公告涉詐網站' : '網址檢查', score: r.gov ? 100 : r.score, level, label, reasons, advice: advice.replace(/<[^>]+>/g, '') },
-    mount: (root) => bindChecker(root),
+    mount: (root) => { bindChecker(root); bindAgain(root); },
   };
 }
 
@@ -326,8 +332,7 @@ export function line(raw) {
   return {
     title: `LINE ID ${r.id} 是詐騙嗎？— 無事Call`,
     html: `<div class="page wrap">
-      ${crumbs([['/', '首頁'], [null, 'LINE ID']])}
-      <div style="height:14px"></div>
+      ${topRow([['/', '首頁'], [null, 'LINE ID']])}
       ${verdictBlock({
         level, score, label, kicker: 'LINE ID', title: r.id,
         meta: `<span>${icon('chat')}${r.id.startsWith('@') ? '官方帳號格式' : '個人帳號格式'}</span>`, say: SAY.line[level], advice,
@@ -346,6 +351,7 @@ export function line(raw) {
         </aside>
       </div>
     </div>`,
+    mount: (root) => { bindChecker(root); bindAgain(root); },
     share: { kind: '這個 LINE 帳號', title: r.id, sub: 'LINE ID 檢查', score, level, label, reasons: signals.filter((s) => s.delta > 0).map((s) => s.text), advice },
   };
 }

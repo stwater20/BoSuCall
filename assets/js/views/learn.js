@@ -15,10 +15,10 @@ export function guideList() {
         <span class="kicker">${icon('book', 'i-sm')}詐騙手法圖鑑</span>
         <h1 class="h1">知道套路，就不會上當。</h1>
         <p class="lead">${GUIDE.length} 種台灣最常見的詐騙手法：他們會怎麼說、破綻在哪、遇到了該怎麼做。</p></div>
-      <div class="seg" role="tablist" style="margin:18px 0 20px" data-guide-filter>
+      <div class="seg seg-wrap" role="tablist" style="margin:18px 0 20px" data-guide-filter>
         <button role="tab" aria-selected="true" data-ch="">全部</button>${chs.map(([k, [ic, l]]) => `<button role="tab" aria-selected="false" data-ch="${k}">${icon(ic)}${l}</button>`).join('')}
       </div>
-      <div class="grid g3" data-guide-grid>${GUIDE.map((g) => `<div data-chs="${g.channels.join(' ')}">${guideCard(g)}</div>`).join('')}</div>
+      <div class="grid g3 guide-list" data-guide-grid>${GUIDE.map((g) => `<div data-chs="${g.channels.join(' ')}">${guideCard(g)}</div>`).join('')}</div>
       <div style="margin-top:28px">${sectoolsCard('guide', '想親身練習辨識詐騙？', 'SecTools.tw 有防詐演練小遊戲與更多資安教學')}</div>
     </div>`,
     mount(root) {
@@ -55,7 +55,7 @@ export function guideDetail(id) {
           <button class="btn btn-ghost btn-block" data-share-guide>${icon('share')}分享給家人</button>
         </aside>
       </div>
-      ${related.length ? `<section style="margin-top:36px"><h2 class="h3" style="margin-bottom:16px">相關手法</h2><div class="grid g3">${related.map(guideCard).join('')}</div></section>` : ''}
+      ${related.length ? `<section style="margin-top:36px"><h2 class="h3" style="margin-bottom:16px">相關手法</h2><div class="grid g3 guide-list">${related.map(guideCard).join('')}</div></section>` : ''}
     </div>`,
     mount(root) {
       $('[data-share-guide]', root).onclick = () => shareLink({ title: `小心「${g.title}」詐騙`, text: `${g.short}\n`, url: SITE + '/guide/' + g.id });
@@ -71,7 +71,7 @@ export function help(sc = '') {
     html: `<div class="page wrap">
       <div class="page-head">${crumbs([['/', '首頁'], [null, '被騙了怎麼辦']])}</div>
       <section class="sos" style="margin-top:12px">
-        <div><span class="kicker" style="color:var(--danger)">${icon('lifebuoy', 'i-sm')}緊急處理</span>
+        <div><span class="kicker" style="color:var(--danger-t)">${icon('lifebuoy', 'i-sm')}緊急處理</span>
           <h1 class="h1" style="margin-top:8px">先深呼吸。現在處理，還來得及。</h1>
           <p class="lead" style="margin-top:8px">被騙不是你的錯，詐騙集團是專業的。越快行動，越有機會止血。</p></div>
         <div class="grid g3" style="gap:12px">
@@ -81,7 +81,7 @@ export function help(sc = '') {
         </div>
       </section>
       <h2 class="h3" style="margin:32px 0 14px">你遇到的是哪種情況？</h2>
-      <div class="seg" role="tablist" data-help-tabs>${Object.entries(HELP).map(([k, v]) => `<button role="tab" data-sc="${k}" aria-selected="${k === key}">${icon(v.icon)}${esc(v.label)}</button>`).join('')}</div>
+      <div class="seg seg-wrap" role="tablist" data-help-tabs>${Object.entries(HELP).map(([k, v]) => `<button role="tab" data-sc="${k}" aria-selected="${k === key}">${icon(v.icon)}${esc(v.label)}</button>`).join('')}</div>
       <div class="split" style="margin-top:18px">
         <section class="card" data-help-steps>${steps(key)}</section>
         <aside class="stack sticky-col" style="--gap:16px">

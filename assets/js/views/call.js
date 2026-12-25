@@ -41,7 +41,6 @@ export function call() {
       const update = () => {
         const r = judgeCall($$('.call-opt[aria-pressed="true"]', root).map((b) => b.dataset.id));
         out.innerHTML = r ? result(r) : EMPTY;
-        $$('.reveal', out).forEach((e) => e.classList.add('in'));
         bar.hidden = reset.hidden = !r;
         if (r) { bar.className = `call-bar lv-${r.level}`; bar.innerHTML = `<span><small>${esc(r.label)}</small><b>${esc(r.say)}</b></span>${icon('down')}`; }
       };

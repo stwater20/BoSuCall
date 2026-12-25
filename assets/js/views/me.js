@@ -88,7 +88,7 @@ export function report(raw = '') {
       </div></div>`,
     mount(root) {
       const f = $('[data-report]', root); const hint = $('[data-target-hint]', root);
-      const upd = () => { const x = describe(f.target.value); hint.innerHTML = x ? `${icon(TYPE_LABEL[x.type][0], 'i-sm')} 將回報為${TYPE_LABEL[x.type][1]}：<b>${esc(x.display)}</b>` : f.target.value ? '<span style="color:var(--danger)">看不出是電話、網址或 LINE ID</span>' : ''; };
+      const upd = () => { const x = describe(f.target.value); hint.innerHTML = x ? `${icon(TYPE_LABEL[x.type][0], 'i-sm')} 將回報為${TYPE_LABEL[x.type][1]}：<b>${esc(x.display)}</b>` : f.target.value ? '<span style="color:var(--danger-t)">看不出是電話、網址或 LINE ID</span>' : ''; };
       f.target.addEventListener('input', upd); upd();
       f.addEventListener('submit', (e) => {
         e.preventDefault();

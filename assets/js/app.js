@@ -56,9 +56,10 @@ async function render() {
     main.innerHTML = view.html; main.removeAttribute('aria-busy');
     document.title = (priv && PRIVATE_TITLE[name]) || view.title; current = view;
     const canon = document.querySelector('link[rel=canonical]'); if (canon) canon.href = new URL(location.pathname, SITE).href;
-    view.mount?.(main); animate(main);
+    view.mount?.(main);
     $$('[data-nav]').forEach((a) => a.classList.toggle('on', a.dataset.nav === NAV[name]));
     if (anchor) document.getElementById(anchor)?.scrollIntoView(); else window.scrollTo({ top: 0, behavior: 'instant' });
+    animate(main);
   };
   const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
   if (document.startViewTransition && !reduce && main.dataset.ready) { const vt = document.startViewTransition(swap); vt.ready.catch(() => {}); vt.finished.catch(() => {}); } else swap();

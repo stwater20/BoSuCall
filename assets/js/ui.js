@@ -67,7 +67,7 @@ export function gauge(score, level, { size = '', caption = '風險分數' } = {}
   return `<div class="gauge ${size} lv-${level}" role="img" aria-label="${caption} ${score} / 100">
     <svg viewBox="0 0 168 168"><circle class="g-track" cx="84" cy="84" r="${R}" stroke-dasharray="${ARC} ${C}"/>
     <circle class="g-bar" cx="84" cy="84" r="${R}" stroke-dasharray="0 ${C}" data-to="${(ARC * score) / 100}"/></svg>
-    <div class="gauge-c"><b data-count="${score}">0</b><small>${caption}</small></div></div>`;
+    <div class="gauge-c"><b data-count="${score}">${score}</b><small>${caption}</small></div></div>`;
 }
 /** 掛載後讓儀表與數字動起來 */
 export function animate(root = document) {
@@ -76,13 +76,13 @@ export function animate(root = document) {
     $$('.g-bar[data-to]', root).forEach((el) => { el.style.strokeDasharray = `${el.dataset.to} ${C}`; });
     $$('[data-count]', root).forEach((el) => {
       const to = +el.dataset.count; if (reduce || !to) { el.textContent = fmt(to); return; }
-      const t0 = performance.now(); const d = 900;
+      const t0 = performance.now(); const d = 500;
       const step = (t) => { const p = Math.min(1, (t - t0) / d); el.textContent = fmt(Math.round(to * (1 - Math.pow(1 - p, 3)))); if (p < 1) requestAnimationFrame(step); };
       requestAnimationFrame(step);
     });
   });
-  const io = 'IntersectionObserver' in window ? new IntersectionObserver((es) => es.forEach((e) => { if (e.isIntersecting) { e.target.classList.add('in'); io.unobserve(e.target); } }), { rootMargin: '0px 0px -8% 0px' }) : null;
-  $$('.reveal', root).forEach((el) => (io ? io.observe(el) : el.classList.add('in')));
+  const io = 'IntersectionObserver' in window ? new IntersectionObserver((es) => es.forEach((e) => { if (e.isIntersecting) { e.target.classList.remove('wait'); io.unobserve(e.target); } }), { rootMargin: '0px 0px 6% 0px' }) : null;
+  if (io && !reduce) $$('.reveal', root).filter((el) => el.getBoundingClientRect().top > innerHeight).forEach((el) => { el.classList.add('wait'); io.observe(el); });
 }
 
 // ---------- 判斷依據 ----------
