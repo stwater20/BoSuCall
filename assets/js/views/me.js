@@ -1,4 +1,4 @@
-import { icon, esc, enc, crumbs, empty, badge, toast, download, timeAgo, REPO, COFFEE, phoneLevel, sectoolsCard, $, $$, nav } from '../ui.js';
+import { icon, esc, enc, crumbs, empty, badge, toast, download, timeAgo, REPO, COFFEE, phoneLevel, sectoolsCard, $, $$, nav, resultHref } from '../ui.js';
 import { CATEGORIES } from '../engine.js';
 import { parseNumber } from '../numbering.js';
 import { detect, reportKey, hostOfUrl } from '../detect.js';
@@ -59,7 +59,7 @@ export function report(raw = '') {
           window.open(`https://github.com/${REPO}/issues/new?labels=report&title=${enc(`[回報] ${x.display} ${CATEGORIES[rec.category]}`)}&body=${enc(body)}`, '_blank', 'noopener');
         }
         toast('已記錄回報，謝謝你！');
-        nav(x.type === 'phone' ? '/n/' + enc(key) : x.type === 'url' ? '/u/' + enc(x.display) : '/line/' + enc(x.display));
+        nav(x.type === 'phone' ? resultHref('n', key) : x.type === 'url' ? resultHref('u', x.display) : resultHref('line', x.display));
       });
     },
   };
@@ -67,7 +67,7 @@ export function report(raw = '') {
 
 // ---------- 我的 ----------
 const TABS = { history: ['history', '查詢紀錄'], block: ['ban', '封鎖名單'], reports: ['flag', '我的回報'], settings: ['sliders', '設定'] };
-const hrefOf = (x) => ({ url: '/u/', line: '/line/', message: '/msg' }[x.type] || '/n/') + (x.type === 'message' ? '' : enc(x.key));
+const hrefOf = (x) => ({ url: '/u/#', line: '/line/#', message: '/msg' }[x.type] || '/n/#') + (x.type === 'message' ? '' : enc(x.key));
 const typeIcon = (t) => ({ url: 'link', line: 'chat', message: 'message' }[t] || 'phone');
 
 export function my(tab = 'history') {
@@ -95,7 +95,7 @@ function histTab() {
 function blockTab() {
   const block = store.get('block', []); const names = store.get('blockNames', {});
   return `<section class="card">${block.length ? `<div class="card-head"><h2>${icon('ban')}封鎖名單</h2><span class="count">${block.length} 個</span></div>
-    <ul class="list">${block.map((k) => `<li><span class="ico-tile t-danger" style="width:38px;height:38px">${icon('ban')}</span><a class="lt" href="/n/${enc(k)}"><b>${esc(names[k] || k)}</b><small>${esc(k)}</small></a><button class="link link-danger" data-unblock="${esc(k)}">移除</button></li>`).join('')}</ul>
+    <ul class="list">${block.map((k) => `<li><span class="ico-tile t-danger" style="width:38px;height:38px">${icon('ban')}</span><a class="lt" href="/n/#${enc(k)}"><b>${esc(names[k] || k)}</b><small>${esc(k)}</small></a><button class="link link-danger" data-unblock="${esc(k)}">移除</button></li>`).join('')}</ul>
     <div class="row" style="margin-top:16px"><button class="btn" data-export-vcf>${icon('download')}匯出聯絡人檔（vCard）</button><button class="btn btn-ghost" data-export-csv>${icon('download')}匯出 CSV</button></div>
     <div class="acc" style="margin-top:18px"><details><summary>怎麼在手機上封鎖這些號碼？${icon('plus')}</summary><div class="acc-body">
       <p><b>iPhone：</b>用「檔案」打開下載的 .vcf → 加入聯絡人「無事Call 封鎖名單」→ 打開該聯絡人 → 最下方「封鎖此來電者」。</p>
@@ -160,7 +160,7 @@ export function about() {
         <h1 class="h1">平安無事，才是好事。</h1>
         <p class="lead">無事Call（BoSuCall）的名字來自台語「無事」（bô-sū）。我們想做一個爸媽也會用、工程師也信得過的防詐工具。</p></div>
       <section class="card" style="margin-top:20px"><div class="card-head"><h2>${icon('lock')}我們的承諾</h2></div>
-        ${['<b>不碰通訊錄。</b>資料庫只來自公開審核的社群回報與政府公開資料，不靠收集使用者通訊錄建立。', '<b>運算在你的裝置上。</b>號碼解析、風險評分、簡訊分析都在瀏覽器內完成。本站是純靜態網站，沒有接收查詢內容的伺服器。', '<b>查詢內容不另外蒐集。</b>我們沒有接收查詢的伺服器，也不會把你輸入的內容另外傳給任何人。網站以 Google 廣告維持免費營運，並使用流量統計（由 Cloudflare 載入），這些服務會依各自的隱私權政策記錄你造訪的網頁網址。', '<b>開放原始碼。</b>評分規則全部公開，任何人都能檢驗、指正。', '<b>不灌水。</b>沒有資料就說沒有資料，不編造查詢次數與留言。']
+        ${['<b>不碰通訊錄。</b>資料庫只來自公開審核的社群回報與政府公開資料，不靠收集使用者通訊錄建立。', '<b>運算在你的裝置上。</b>號碼解析、風險評分、簡訊分析都在瀏覽器內完成。本站是純靜態網站，沒有接收查詢內容的伺服器。', '<b>你查了什麼，只有你知道。</b>你輸入的號碼、網址和訊息不會寫進網址或頁面標題，也不會送到我們的伺服器。網站以 Google 廣告維持免費營運並使用流量統計，這些服務看得到你逛了哪一頁，但看不到你查的內容。', '<b>開放原始碼。</b>評分規則全部公開，任何人都能檢驗、指正。', '<b>不灌水。</b>沒有資料就說沒有資料，不編造查詢次數與留言。']
     .map((t) => `<div class="setting"><span class="ico-tile" style="width:32px;height:32px;border-radius:10px">${icon('check', 'i-sm')}</span><div class="st"><span>${t}</span></div></div>`).join('')}</section>
       <section class="card" id="method"><div class="card-head"><h2>${icon('activity')}評分方法</h2></div>
         <div class="prose muted">

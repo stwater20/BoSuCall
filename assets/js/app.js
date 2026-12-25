@@ -1,5 +1,5 @@
 // 無事Call — 單頁應用：hash 路由、外殼互動、PWA
-import { $, $$, icon, esc, fmt, toast, sheet, copyText, animate, nav, canonicalPath, shareUrl, enc, SITE } from './ui.js';
+import { $, $$, icon, esc, fmt, toast, sheet, copyText, animate, nav, canonicalPath, shareUrl, QUERY_ROUTES, SITE } from './ui.js';
 import { loadData, db } from './data.js';
 import { store, settings, applySettings } from './store.js';
 import { go, openQR } from './checker.js';
@@ -29,22 +29,30 @@ function parse() {
   const name = i < 0 ? path : path.slice(0, i);
   let arg = i < 0 ? '' : path.slice(i + 1);
   try { arg = decodeURIComponent(arg); } catch { /* 保留原字串 */ }
-  return { name: ROUTES[name] ? name : '', arg, anchor };
+  // 使用者查的內容在 history.state（見 index.html 開頭的程式），不在網址裡
+  const priv = !arg && QUERY_ROUTES.includes(name) && !!history.state?.q;
+  if (priv) arg = history.state.q;
+  return { name: ROUTES[name] ? name : '', arg, anchor, priv };
 }
 
-let seq = 0; let lastPath = null;
+/** 私人查詢的頁面標題不放號碼或網址：統計程式會記錄標題 */
+const PRIVATE_TITLE = { n: '電話號碼查詢結果 — 無事Call', u: '網址檢查結果 — 無事Call', line: 'LINE ID 檢查結果 — 無事Call' };
+const routeKey = () => location.pathname + '\n' + (history.state?.q ?? '');
+
+let seq = 0; let lastKey = null;
 async function render() {
-  const { name, arg, anchor } = parse(); const my = ++seq;
+  if (/^\/(n|u|line)\/?$/.test(location.pathname) && !history.state?.q) history.replaceState(null, '', '/');
+  const { name, arg, anchor, priv } = parse(); const my = ++seq;
   const want = canonicalPath(location.pathname);
-  if (want !== location.pathname) history.replaceState(null, '', want + location.hash);
-  lastPath = location.pathname;
+  if (want !== location.pathname) history.replaceState(history.state, '', want + location.hash);
+  lastKey = routeKey();
   const slow = setTimeout(() => { main.setAttribute('aria-busy', 'true'); }, 150);
   let view;
   try { view = await ROUTES[name](arg); } catch (e) { console.error(e); view = { title: '發生錯誤 — 無事Call', html: `<div class="page wrap"><h1 class="h1">糟糕，出了點問題</h1><p class="lead">請重新整理，或回到<a href="/">首頁</a>。</p></div>` }; }
   clearTimeout(slow); if (my !== seq) return;
   const swap = () => {
     main.innerHTML = view.html; main.removeAttribute('aria-busy');
-    document.title = view.title; current = view;
+    document.title = (priv && PRIVATE_TITLE[name]) || view.title; current = view;
     const canon = document.querySelector('link[rel=canonical]'); if (canon) canon.href = new URL(location.pathname, SITE).href;
     view.mount?.(main); animate(main);
     $$('[data-nav]').forEach((a) => a.classList.toggle('on', a.dataset.nav === NAV[name]));
@@ -134,22 +142,22 @@ matchMedia('(prefers-color-scheme: dark)').addEventListener('change', () => { ap
 
 // ---------- 啟動 ----------
 applySettings(); syncHeader();
-// 從其他 App「分享」進來（PWA share target）或 ?q= 連結
-const params = new URLSearchParams(location.search);
-const shared = [params.get('q'), params.get('text'), params.get('url')].filter(Boolean).join(' ').trim();
-// 舊版 #/ 網址、分享連結 ?n= ?u= ?line= 轉成正式路徑
-const legacy = location.hash.startsWith('#/') ? location.hash.slice(1) : null;
-const direct = ['n', 'u', 'line'].map((k) => params.get(k) && `/${k}/${enc(params.get(k))}`).find(Boolean);
-if (legacy || direct) history.replaceState(null, '', canonicalPath(legacy || direct));
-else if (shared || params.has('source')) history.replaceState(null, '', location.pathname + location.hash);
+// index.html 開頭的程式已把網址裡的查詢內容收進 history.state：q＝要查的東西、s＝從其他 App 分享進來的文字
+const shared = history.state?.s || '';
+const legacy = location.hash.startsWith('#/') ? location.hash.slice(1) : null; // 舊版 #/guide/… 網址
+if (legacy) history.replaceState(null, '', canonicalPath(legacy));
+else if (shared || location.search) history.replaceState(shared ? null : history.state, '', location.pathname + location.hash);
 
 loadData().then(() => {
   $('#gov-count').textContent = fmt(db.govMeta?._meta?.count || 0);
   $('#db-count').textContent = fmt(db.reports?._meta?.count || 0);
   addEventListener('bsc:route', render);
   addEventListener('popstate', () => {
+    if (/^#goog/.test(location.hash)) return; // Google 全頁廣告會自己加上 #google_vignette
+    // 在同一分頁貼上另一個 /n/#… 連結：重新載入，讓最前面的程式先把內容收起來
+    if (location.hash && (location.hash.startsWith('#/') || /^\/(n|u|line|report)\/$/.test(location.pathname))) return location.reload();
     // 只改了頁內錨點（#method）就捲動，不重繪
-    if (location.pathname === lastPath) { if (location.hash) document.getElementById(location.hash.slice(1))?.scrollIntoView(); return; }
+    if (routeKey() === lastKey) { if (location.hash) document.getElementById(location.hash.slice(1))?.scrollIntoView(); return; }
     render();
   });
   if (shared) { const before = location.pathname; go(shared); if (location.pathname === before) render(); } else render();

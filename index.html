@@ -2,6 +2,12 @@
 <html lang="zh-Hant-TW" data-theme="light">
 <head>
 <meta charset="utf-8">
+<!-- 必須是第一段程式：在任何統計／廣告程式執行前，把網址裡的查詢內容收進 history.state，網址列只留 /n/ 這類路徑。
+     支援 /n/#0912…、舊的 /?n=…、/n/0912…（404 外殼）、#/n/0912…，以及手機「分享」帶入的 ?text= 與 #q= -->
+<script>(function(l,h,r){try{var H=l.hash.slice(1),P=new URLSearchParams(l.search),D=function(x){try{return decodeURIComponent(x)}catch(e){return x}},m=l.pathname.match(/^\/(n|u|line|report)(?:\/(.*?))?\/?$/),L=H.match(/^\/(n|u|line|report)\/(.+?)\/?$/),k,q;
+if(L){k=L[1];q=D(L[2])}else if(m&&H&&!/^goog/.test(H)){k=m[1];q=D(H)}else if(m&&m[2]&&r.hasAttribute('data-shell')){k=m[1];q=D(m[2])}else{['n','u','line'].forEach(function(x){if(!k&&P.get(x)){k=x;q=P.get(x)}})}
+if(k&&q){h.replaceState({q:q},'','/'+k+'/');return}
+var s=/^q=/.test(H)?D(H.slice(2)):['q','text','url'].map(function(x){return P.get(x)}).filter(Boolean).join(' ').trim();if(s&&l.pathname==='/')h.replaceState({s:s},'','/')}catch(e){}})(location,history,document.documentElement)</script>
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>無事Call — 陌生來電、可疑簡訊、詐騙網址，接之前先問一下</title>
 <meta name="description" content="免費網頁版防詐工具：查陌生來電、可疑簡訊、釣魚網址與 LINE ID。比對 10 萬筆警政署涉詐網站，不用裝 App、不讀通訊錄，每一分風險都講理由。">

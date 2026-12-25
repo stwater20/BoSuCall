@@ -178,7 +178,7 @@ export function howto(os = '') {
       <li><div><h3>打開「捷徑」App → 右上角「＋」</h3><p></p></div></li>
       <li><div><h3>點最上方的捷徑名稱旁的 ⓘ，開啟「在分享表單中顯示」</h3><p>類型只勾「文字」與「URL」。</p></div></li>
       <li><div><h3>加入動作「URL 編碼」</h3><p>輸入選「捷徑輸入」。</p></div></li>
-      <li><div><h3>加入動作「打開 URL」</h3><p>網址填：<code>https://bosucall.sectools.tw/?q=</code>，後面接上「URL 編碼後的文字」。</p></div></li>
+      <li><div><h3>加入動作「打開 URL」</h3><p>網址填：<code>https://bosucall.sectools.tw/#q=</code>，後面接上「URL 編碼後的文字」。</p></div></li>
       <li><div><h3>命名為「無事Call 檢查」</h3><p>完成！</p></div></li></ol></section>`;
   const android = `
     <section class="card"><div class="card-head"><h2>${icon('download')}1. 安裝到手機</h2></div><ol class="steps">

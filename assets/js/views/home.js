@@ -10,7 +10,7 @@ const EXAMPLES = [
   ['+422 123 4567', '不存在的國碼', 'danger'], ['0204-123-456', '付費語音', 'warn'], ['+855 12 345 678', '柬埔寨', 'warn'],
   ['shopee-tw.top/refund', '假蝦皮網址', 'danger'], ['@invest888', 'LINE 投資群組', 'warn'], ['165', '反詐騙專線', 'safe'],
 ];
-const exHref = (q) => (/^\+?[\d\s-]+$/.test(q) ? '/n/' + enc(q.replace(/[\s-]/g, '')) : q.startsWith('@') ? '/line/' + enc(q) : '/u/' + enc(q));
+const exHref = (q) => (/^\+?[\d\s-]+$/.test(q) ? (q === '165' ? '/n/165/' : '/n/#' + enc(q.replace(/[\s-]/g, ''))) : q.startsWith('@') ? '/line/#' + enc(q) : '/u/#' + enc(q));
 
 function phoneMock() {
   const scenes = [['+422 123 4567', '未知來電'], ['0204-123-456', '台灣'], ['165', '反詐騙諮詢專線']].map(([n, sub]) => {
@@ -86,7 +86,7 @@ function miniQr() {
 function recent() {
   const h = store.get('history', []).filter((x) => x.type !== 'message').slice(0, 6);
   if (!h.length) return '';
-  const href = (x) => ({ url: '/u/', line: '/line/' }[x.type] || '/n/') + enc(x.key);
+  const href = (x) => ({ url: '/u/#', line: '/line/#' }[x.type] || '/n/#') + enc(x.key);
   return `<div class="examples" style="margin-top:12px"><span>${icon('history', 'i-sm')} 最近</span>${h.map((x) => `<a class="ex lv-${x.level || phoneLevel(x.score)}" href="${href(x)}"><i></i><b>${esc(x.display)}</b></a>`).join('')}</div>`;
 }
 
@@ -126,10 +126,10 @@ export function home() {
     <div class="section-head center reveal"><span class="kicker">${icon('sparkles', 'i-sm')}一個入口</span><h2 class="h2">不只電話。可疑的東西，貼上就查。</h2>
       <p class="lead">詐騙早就不只是一通電話。無事Call 自動判斷你貼的是號碼、簡訊、網址還是 LINE ID，交給對應的分析引擎。</p></div>
     <div class="bento">
-      <a class="card feature b-wide reveal" href="/n/+4221234567">${miniCalls()}<h3><span class="ico-tile">${icon('phone')}</span>陌生來電</h3><p>依台灣電信編碼規則、國碼與號段分析，沒人回報過的號碼也能判斷。不存在的國碼、付費語音、偽裝成 +886，一眼看穿。</p><span class="more">查號碼 ${icon('arrow', 'i-sm')}</span></a>
+      <a class="card feature b-wide reveal" href="/n/#%2B4221234567">${miniCalls()}<h3><span class="ico-tile">${icon('phone')}</span>陌生來電</h3><p>依台灣電信編碼規則、國碼與號段分析，沒人回報過的號碼也能判斷。不存在的國碼、付費語音、偽裝成 +886，一眼看穿。</p><span class="more">查號碼 ${icon('arrow', 'i-sm')}</span></a>
       <a class="card feature b-wide reveal" href="/msg">${miniSms()}<h3><span class="ico-tile t-warn">${icon('message')}</span>簡訊／訊息照妖鏡</h3><p>辨識「解除分期」「監管帳戶」「保證獲利」等 19 類話術，直接在原文標出可疑字句，連結與電話自動拆出來檢查。</p><span class="more">貼上簡訊 ${icon('arrow', 'i-sm')}</span></a>
-      <a class="card feature reveal" href="/u/${enc('https://shopee.tw.refund.top/login')}">${miniUrl()}<h3><span class="ico-tile t-danger">${icon('link')}</span>網址檢查</h3><p>比對 ${fmt(gm?._meta?.count || 0)} 筆警政署停止解析的涉詐網站，加上假冒品牌、短網址、怪網域偵測。</p><span class="more">檢查網址 ${icon('arrow', 'i-sm')}</span></a>
-      <a class="card feature reveal" href="/line/${enc('@invest888')}">${miniLine()}<h3><span class="ico-tile t-blue">${icon('chat')}</span>LINE ID</h3><p>投資老師、假客服、假交友帳號有固定的長相。看帳號名稱就能提醒你哪裡不對。</p><span class="more">查 LINE ${icon('arrow', 'i-sm')}</span></a>
+      <a class="card feature reveal" href="/u/#${enc('https://shopee.tw.refund.top/login')}">${miniUrl()}<h3><span class="ico-tile t-danger">${icon('link')}</span>網址檢查</h3><p>比對 ${fmt(gm?._meta?.count || 0)} 筆警政署停止解析的涉詐網站，加上假冒品牌、短網址、怪網域偵測。</p><span class="more">檢查網址 ${icon('arrow', 'i-sm')}</span></a>
+      <a class="card feature reveal" href="/line/#${enc('@invest888')}">${miniLine()}<h3><span class="ico-tile t-blue">${icon('chat')}</span>LINE ID</h3><p>投資老師、假客服、假交友帳號有固定的長相。看帳號名稱就能提醒你哪裡不對。</p><span class="more">查 LINE ${icon('arrow', 'i-sm')}</span></a>
       <button class="card feature reveal" data-open-qr>${miniQr()}<h3><span class="ico-tile t-violet">${icon('qr')}</span>QR Code</h3><p>停車單、貼紙上的 QR Code 可能被換掉。先掃描、看清楚網址，再決定要不要開。</p><span class="more">掃描 ${icon('arrow', 'i-sm')}</span></button>
     </div>
   </div>
@@ -140,7 +140,7 @@ export function home() {
     <div class="section-head reveal" style="margin:0"><span class="kicker">${icon('activity', 'i-sm')}可解釋的風險分數</span>
       <h2 class="h2">不是黑箱標籤。<br>每一分，都講理由。</h2>
       <p class="lead">別的 App 只告訴你「疑似詐騙」。無事Call 把加分、扣分的原因一條條列出來，你可以自己判斷，也能拿去跟爸媽解釋為什麼不要接。</p>
-      <div class="row" style="margin-top:8px"><a class="btn" href="/about#method">看評分方法 ${icon('arrow', 'i-sm')}</a><a class="btn btn-ghost" href="/n/${enc(demo.key)}">看完整結果</a></div>
+      <div class="row" style="margin-top:8px"><a class="btn" href="/about#method">看評分方法 ${icon('arrow', 'i-sm')}</a><a class="btn btn-ghost" href="/n/#${enc(demo.key)}">看完整結果</a></div>
     </div>
     <div class="card demo-card reveal lv-${demo.verdict.level}">
       <div class="row" style="gap:18px;margin-bottom:10px">${gauge(demo.score, demo.verdict.level, { size: 'gauge-sm' })}

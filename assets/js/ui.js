@@ -13,23 +13,31 @@ export const SITE = 'https://bosucall.sectools.tw/';
 // ---------- 路由 ----------
 /** 有預先產生 HTML 的頁面（給搜尋引擎），網址統一以 / 結尾 */
 export const STATIC_ROUTES = ['msg', 'batch', 'intel', 'guide', 'help', 'quiz', 'howto', 'about', 'cc', 'numbers'];
+/** 帶有查詢內容的頁面：連結寫成 /n/#0912…，內容放在 # 後面（不會送到伺服器），
+ *  開啟後立刻收進 history.state，網址列只剩 /n/，統計與廣告程式讀不到使用者查了什麼。 */
+export const QUERY_ROUTES = ['n', 'u', 'line', 'report'];
+export const resultHref = (kind, value) => `/${kind}/#${enc(value)}`;
+const safeDecode = (s) => { try { return decodeURIComponent(s); } catch { return s; } };
 export function canonicalPath(path) {
   const [p, h = ''] = path.split('#');
   const name = p.split('/')[1] || '';
-  const out = STATIC_ROUTES.includes(name) && !p.endsWith('/') ? p + '/' : p;
+  const slash = STATIC_ROUTES.includes(name) || /^\/(n|u|line|report|my)$/.test(p);
+  const out = slash && !p.endsWith('/') ? p + '/' : p;
   return out + (h ? '#' + h : '');
 }
 /** 站內換頁（History API）；同一頁再導一次也會重新繪製 */
 export function nav(path, { replace = false } = {}) {
-  const to = canonicalPath(path);
-  const same = to === location.pathname + location.hash;
-  history[replace || same ? 'replaceState' : 'pushState'](null, '', to);
+  const m = path.match(/^\/(n|u|line|report)\/?#(.+)$/);
+  const q = m ? safeDecode(m[2]) : null;
+  const to = canonicalPath(m ? `/${m[1]}/` : path);
+  const same = to === location.pathname + location.hash && q === (history.state?.q ?? null);
+  history[replace || same ? 'replaceState' : 'pushState'](q === null ? null : { q }, '', to);
   dispatchEvent(new CustomEvent('bsc:route'));
 }
-/** 結果頁的分享連結：用 ?n= / ?u= / ?line= 讓連結預覽拿到首頁的正常回應 */
+/** 分享連結：查詢內容放在 # 後面，對方點開才會在他的裝置上分析 */
 export function shareUrl() {
-  const m = location.pathname.match(/^\/(n|u|line)\/(.+)$/);
-  return m ? `${location.origin}/?${m[1]}=${m[2]}` : location.origin + location.pathname;
+  const m = location.pathname.match(/^\/(n|u|line)\/$/); const q = history.state?.q;
+  return location.origin + (m && q ? resultHref(m[1], q) : location.pathname);
 }
 export const REPO = 'stwater20/BoSuCall';
 export const COFFEE = 'https://sectools.tw/support';

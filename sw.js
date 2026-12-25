@@ -1,5 +1,5 @@
 // 離線快取：頁面 network-first（拿到最新的預先產生 HTML），靜態資源 stale-while-revalidate，資料 network-first
-const V = 'bsc-v5';
+const V = 'bsc-v6';
 const SHELL = [
   '/', '/manifest.webmanifest', '/assets/css/style.css', '/assets/icon.svg', '/assets/img/icon-192.png',
   '/assets/js/app.js', '/assets/js/ui.js', '/assets/js/icons.js', '/assets/js/store.js', '/assets/js/data.js', '/assets/js/checker.js',
@@ -14,8 +14,11 @@ self.addEventListener('fetch', (e) => {
   if (u.origin !== location.origin || req.method !== 'GET') return;
   const put = (r) => { if (r.ok) { const c = r.clone(); caches.open(V).then((ca) => ca.put(req, c)); } return r; };
   if (req.mode === 'navigate') {
+    // 首頁網址可能帶著從其他 App 分享進來的文字（?text=）：只向伺服器要乾淨的 /，內容留在裝置上
+    const page = u.origin + u.pathname;
+    const put = (r) => { if (r.ok) { const c = r.clone(); caches.open(V).then((ca) => ca.put(page, c)); } return r; };
     // 離線時：先找這頁的快取，再退回 App 外殼（任何路徑都能由前端路由畫出來）
-    e.respondWith(fetch(req).then(put).catch(() => caches.match(req, { ignoreSearch: true }).then((hit) => hit || caches.match('/'))));
+    e.respondWith(fetch(u.pathname === '/' && u.search ? page : req).then(put).catch(() => caches.match(page).then((hit) => hit || caches.match('/'))));
     return;
   }
   if (u.pathname.startsWith('/data/')) {

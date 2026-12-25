@@ -1,5 +1,5 @@
 // 核心輸入框：一個框搞定電話、簡訊、網址、LINE ID（自動判斷）
-import { $, $$, esc, icon, toast, sheet, enc, phoneLevel, nav } from './ui.js';
+import { $, $$, esc, icon, toast, sheet, phoneLevel, nav, resultHref } from './ui.js';
 import { detect } from './detect.js';
 import { parseNumber, sanitize } from './numbering.js';
 import { analyze } from './engine.js';
@@ -44,9 +44,9 @@ export function go(raw, mode = 'auto') {
     d = mode === 'phone' ? { type: 'phone', value: sanitize(v) } : mode === 'url' ? { type: 'url', value: v } : mode === 'line' ? { type: 'line', value: detect('line:' + v.replace(/^line\s*(id)?\s*[:：]?\s*/i, '')).value } : { type: 'message', value: v };
   }
   switch (d.type) {
-    case 'phone': nav('/n/' + enc(d.value)); break;
-    case 'url': nav('/u/' + enc(d.value)); break;
-    case 'line': nav('/line/' + enc(d.value)); break;
+    case 'phone': nav(resultHref('n', d.value)); break;
+    case 'url': nav(resultHref('u', d.value)); break;
+    case 'line': nav(resultHref('line', d.value)); break;
     case 'message': sessionStorage.setItem('bsc:msg', d.value); nav('/msg/'); break;
     default: toast('請先輸入要檢查的內容', 'info');
   }

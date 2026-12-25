@@ -18,8 +18,8 @@ function communityCard(key, reports, target) {
   return `<section class="card"><div class="card-head"><h2>${icon('users')}社群回報</h2><span class="count">${reports.length} 則</span></div>
     ${rows.length ? `<div class="bars">${rows.map(([k, n]) => `<div class="bar-row lv-${scam(k) ? 'danger' : ['safe', 'business', 'delivery'].includes(k) ? 'safe' : 'warn'}"><span>${esc(CATEGORIES[k] || k)}</span><div class="bar-track"><i style="width:${(n / max) * 100}%"></i></div><b>${n}</b></div>`).join('')}</div>
       <ul class="notes">${reports.filter((r) => r.note).slice(0, 6).map((r) => `<li><span class="tiny faint">${esc((r.date || '').slice(0, 10))}${r.local ? '・你的回報' : r.source ? `・<a href="${esc(r.source)}" target="_blank" rel="noopener">公開審核紀錄</a>` : ''}</span>${esc(r.note)}</li>`).join('')}</ul>
-      <a class="btn btn-soft btn-sm" style="margin-top:14px" href="/report/${enc(target)}">${icon('flag', 'i-sm')}我也要回報</a>`
-    : empty('users', '還沒有人回報', '我們不會編造查詢次數或假留言。如果它找上你，你可以成為第一個回報的人。', `<a class="btn btn-sm" href="/report/${enc(target)}">${icon('flag', 'i-sm')}成為第一個回報者</a>`)}
+      <a class="btn btn-soft btn-sm" style="margin-top:14px" href="/report/#${enc(target)}">${icon('flag', 'i-sm')}我也要回報</a>`
+    : empty('users', '還沒有人回報', '我們不會編造查詢次數或假留言。如果它找上你，你可以成為第一個回報的人。', `<a class="btn btn-sm" href="/report/#${enc(target)}">${icon('flag', 'i-sm')}成為第一個回報者</a>`)}
   </section>`;
 }
 
@@ -85,7 +85,7 @@ export function number(raw) {
       <div style="height:14px"></div>
       ${verdictBlock({
         level: v.level, score: res.score, label: v.label, kicker: '電話號碼', title: p.display, meta, advice: esc(v.advice),
-        actions: `<a class="btn" href="/report/${enc(res.key)}">${icon('flag')}回報這個號碼</a>
+        actions: `<a class="btn" href="/report/#${enc(res.key)}">${icon('flag')}回報這個號碼</a>
           <button class="btn ${blocked ? 'btn-on' : 'btn-ghost'}" data-block="${esc(res.key)}" data-display="${esc(p.display)}">${icon('ban')}${blocked ? '已封鎖' : '加入封鎖'}</button>
           ${shareBtn('phone')}`,
       })}
@@ -163,7 +163,7 @@ export async function url(raw) {
         meta: `<span>${icon('link')}<span class="mono">${esc(defang(raw).slice(0, 60))}</span></span>`,
         extra: r.gov ? `<div class="gov-banner">${icon('siren')}<div><b>命中警政署「遭停止解析涉詐網站」清單</b><div class="small muted">${esc(r.gov.host)}${r.gov.n ? '・' + esc(r.gov.n) : ''}　資料來源：政府資料開放平臺 #176455</div></div></div>` : '',
         advice,
-        actions: `<a class="btn" href="/report/${enc('url:' + (host || raw))}">${icon('flag')}回報網址</a>
+        actions: `<a class="btn" href="/report/#${enc('url:' + (host || raw))}">${icon('flag')}回報網址</a>
           <button class="btn btn-ghost" data-copy="${esc(defang(raw))}" data-copy-msg="已複製安全格式（不能直接點開）">${icon('copy')}複製安全格式</button>${shareBtn('url')}`,
       })}
       <div class="split" style="margin-top:20px">
@@ -281,8 +281,8 @@ function renderMsg(out, text) {
           <div class="msg-view">${highlight(text, r)}</div></section>
         ${r.hits.length ? `<section class="card"><div class="card-head"><h2>${icon('alert')}話術特徵</h2><span class="count">${r.hits.length}</span></div>
           <ul class="signals">${r.hits.map((h) => `<li class="sig sig-risk"><span class="sig-d">+${h.w}</span><span><b>${esc(h.cat)}</b>　<span class="muted">「${esc(h.match)}」</span></span></li>`).join('')}</ul></section>` : ''}
-        ${r.urls.length ? `<section class="card"><div class="card-head"><h2>${icon('link')}訊息中的網址</h2></div><div class="links">${r.urls.map((u) => { const lv = u.gov ? 'danger' : urlLevel(u.score); return `<a href="/u/${enc(u.raw)}" class="lv-${lv}"><span class="score-chip">${u.gov ? '官方' : u.score}</span><span class="mono grow" style="overflow:hidden;text-overflow:ellipsis">${esc(defang(u.raw))}</span>${icon('right')}</a>`; }).join('')}</div></section>` : ''}
-        ${r.phones.length ? `<section class="card"><div class="card-head"><h2>${icon('phone')}訊息中的電話</h2></div><div class="links">${r.phones.map((ph) => { const a = analyze(ph, db); return `<a href="/n/${enc(sanitize(ph))}" class="lv-${a.verdict.level}"><span class="score-chip">${a.score}</span><span class="grow tnum">${esc(a.parsed.display)}　<span class="faint small">${esc(a.parsed.kindLabel)}</span></span>${icon('right')}</a>`; }).join('')}</div></section>` : ''}
+        ${r.urls.length ? `<section class="card"><div class="card-head"><h2>${icon('link')}訊息中的網址</h2></div><div class="links">${r.urls.map((u) => { const lv = u.gov ? 'danger' : urlLevel(u.score); return `<a href="/u/#${enc(u.raw)}" class="lv-${lv}"><span class="score-chip">${u.gov ? '官方' : u.score}</span><span class="mono grow" style="overflow:hidden;text-overflow:ellipsis">${esc(defang(u.raw))}</span>${icon('right')}</a>`; }).join('')}</div></section>` : ''}
+        ${r.phones.length ? `<section class="card"><div class="card-head"><h2>${icon('phone')}訊息中的電話</h2></div><div class="links">${r.phones.map((ph) => { const a = analyze(ph, db); return `<a href="/n/#${enc(sanitize(ph))}" class="lv-${a.verdict.level}"><span class="score-chip">${a.score}</span><span class="grow tnum">${esc(a.parsed.display)}　<span class="faint small">${esc(a.parsed.kindLabel)}</span></span>${icon('right')}</a>`; }).join('')}</div></section>` : ''}
       </div>
       <aside class="stack sticky-col" style="--gap:16px">
         <section class="card"><div class="card-head"><h2>${icon('shieldCheck')}建議你這樣做</h2></div>${todoList(r.score >= 45 ? [[false, '<b>不要點連結、不要回覆</b>，也不要加對方 LINE。'], [false, '不提供驗證碼、帳密、信用卡。'], [true, '已經輸入資料？立刻看<a href="/help/link">緊急處理</a>。'], [true, '截圖後刪除，並撥 <a href="tel:165">165</a> 檢舉。']] : [[true, '要你點連結的訊息，改從官方 App 確認。'], [true, '不確定就問家人，或撥 <a href="tel:165">165</a>。']])}</section>
@@ -314,7 +314,7 @@ export function line(raw) {
       ${verdictBlock({
         level, score, label, kicker: 'LINE ID', title: r.id,
         meta: `<span>${icon('chat')}${r.id.startsWith('@') ? '官方帳號格式' : '個人帳號格式'}</span>`, advice,
-        actions: `<a class="btn" href="/report/${enc('line:' + r.id)}">${icon('flag')}回報帳號</a><a class="btn btn-ghost" target="_blank" rel="noopener" href="https://165dashboard.tw/">${icon('external')}到 165 查詢</a>${shareBtn('line')}`,
+        actions: `<a class="btn" href="/report/#${enc('line:' + r.id)}">${icon('flag')}回報帳號</a><a class="btn btn-ghost" target="_blank" rel="noopener" href="https://165dashboard.tw/">${icon('external')}到 165 查詢</a>${shareBtn('line')}`,
       })}
       <div class="split" style="margin-top:20px">
         <div class="stack" style="--gap:16px">
@@ -356,7 +356,7 @@ export function batch() {
         const high = rows.filter((r) => r.score >= 55);
         out.innerHTML = `<section class="card" style="margin-top:16px"><div class="card-head"><h2>${icon('list')}分析結果</h2><span class="count">${rows.length} 個號碼・${high.length} 個高風險</span></div>
           <div class="table-wrap"><table class="table batch-table"><thead><tr><th>號碼</th><th>類型</th><th>風險</th><th>等級</th><th></th></tr></thead><tbody>
-          ${rows.map((r) => `<tr class="lv-${r.verdict.level}"><td>${esc(r.parsed.display)}</td><td class="muted small">${esc(r.parsed.kindLabel)}${r.parsed.country ? '・' + esc(r.parsed.country.name) : ''}</td><td><span class="score-chip">${r.score}</span></td><td>${badge(r.verdict.level, r.verdict.label)}</td><td><a class="link" href="/n/${enc(r.key)}">詳情 ${icon('right', 'i-sm')}</a></td></tr>`).join('')}
+          ${rows.map((r) => `<tr class="lv-${r.verdict.level}"><td>${esc(r.parsed.display)}</td><td class="muted small">${esc(r.parsed.kindLabel)}${r.parsed.country ? '・' + esc(r.parsed.country.name) : ''}</td><td><span class="score-chip">${r.score}</span></td><td>${badge(r.verdict.level, r.verdict.label)}</td><td><a class="link" href="/n/#${enc(r.key)}">詳情 ${icon('right', 'i-sm')}</a></td></tr>`).join('')}
           </tbody></table></div>
           <div class="row" style="margin-top:16px">${high.length ? `<button class="btn" data-block-all='${esc(JSON.stringify(high.map((r) => [r.key, r.parsed.display])))}'>${icon('ban')}把 ${high.length} 個高風險號碼加入封鎖</button>` : ''}
           <button class="btn btn-ghost" data-batch-csv>${icon('download')}匯出 CSV</button></div></section>`;

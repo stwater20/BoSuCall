@@ -167,7 +167,7 @@ export function numbersHub() {
         <h1 class="h1">看懂來電號碼，從開頭就能判斷。</h1>
         <p class="lead">台灣號段的意思、常見官方與公共服務號碼，以及被大家回報過的號碼。</p></div>
       <section style="margin-top:8px"><h2 class="h3" style="margin-bottom:14px">台灣號碼怎麼看</h2>
-        <div class="grid g3 num-types">${TYPES.map(([ic, code, name, d, ex]) => `<a class="card num-type" href="/n/${encodeURIComponent(ex)}">
+        <div class="grid g3 num-types">${TYPES.map(([ic, code, name, d, ex]) => `<a class="card num-type" href="/n/#${encodeURIComponent(ex)}">
           <div class="row-between"><span class="ico-tile">${icon(ic)}</span><code class="num-code">${esc(code)}</code></div>
           <h3>${esc(name)}</h3><p>${esc(d)}</p><span class="more">看範例分析${icon('right', 'i-sm')}</span></a>`).join('')}</div></section>
       <section style="margin-top:36px"><div class="cc-group-head"><h2 class="h3">官方與公共服務號碼</h2><span class="count">${known.length} 個</span></div>

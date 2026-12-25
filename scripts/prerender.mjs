@@ -118,6 +118,7 @@ function page({ path: p, view, desc, ld = [] }, { noindex = false, shell = false
   }
   html = html.replace(/<b id="gov-count">[^<]*<\/b>/, `<b id="gov-count">${n}</b>`)
     .replace(/<b id="db-count">[^<]*<\/b>/, `<b id="db-count">${(db.reports?._meta?.count || 0).toLocaleString('en-US')}</b>`);
+  html = html.replace(/href="\/(my|report)"/g, 'href="/$1/"');
   // 內容頁連結一律用結尾斜線的正式網址，避免 301 轉址
   html = html.replace(staticRe, (m, name, rest, _slash, tail = '') => `href="/${name}${rest}/${tail}"`);
   html = html.replace(/href="\/n\/([^"\/#?]+)"/g, (m, slug) => (numberPages.has(slug) ? `href="/n/${slug}/"` : m));
@@ -132,8 +133,17 @@ function write(rel, html) {
 
 fs.mkdirSync(OUT, { recursive: true });
 for (const p of pages) write(p.path === '/' ? 'index.html' : p.path.slice(1) + 'index.html', page(p));
-// 查詢結果（/n/、/u/、/line/）與「我的」沒有固定網址：由 404.html 載入單頁應用，且不讓搜尋引擎收錄
-write('404.html', page({ path: '/', view: { title: '無事Call — 查詢結果' } }, { noindex: true, shell: true }));
+// 其他路徑（含舊版 /n/0912… 連結）由 404.html 載入單頁應用，且不讓搜尋引擎收錄
+write('404.html', page({ path: '/', view: { title: '無事Call — 查詢結果' } }, { noindex: true, shell: true }).replace('<html ', '<html data-shell '));
+// 查詢內容放在 # 後面（/n/#0912…），所以每種結果頁只需要一個外殼
+const SHELLS = [
+  ['n', '電話號碼查詢結果 — 無事Call', '這通電話是誰打來的？點開看風險分數、判斷理由與該怎麼做。'],
+  ['u', '網址檢查結果 — 無事Call', '這個網址安全嗎？點開看風險分數，並比對警政署涉詐網站清單。先看結果，別急著開網址。'],
+  ['line', 'LINE ID 檢查結果 — 無事Call', '這個 LINE 帳號可疑嗎？點開看判斷理由與該怎麼做。'],
+  ['report', '回報可疑號碼、網址、LINE — 無事Call', '遇到可疑電話、網址或 LINE 帳號？回報給大家知道。'],
+  ['my', '我的 — 無事Call', '查詢紀錄、封鎖名單與設定，只存在你的裝置。'],
+];
+for (const [k, title, desc] of SHELLS) write(`${k}/index.html`, page({ path: `/${k}/`, view: { title }, desc }, { noindex: true, shell: true }));
 
 const xml = `<?xml version="1.0" encoding="UTF-8"?>
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
