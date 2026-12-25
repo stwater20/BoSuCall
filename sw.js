@@ -1,5 +1,5 @@
 // 離線快取：頁面 network-first（拿到最新的預先產生 HTML），靜態資源 stale-while-revalidate，資料 network-first
-const V = 'bsc-v8';
+const V = 'bsc-v9';
 const SHELL = [
   '/', '/manifest.webmanifest', '/assets/css/style.css', '/assets/icon.svg', '/assets/img/icon-192.png',
   '/assets/js/app.js', '/assets/js/ui.js', '/assets/js/icons.js', '/assets/js/store.js', '/assets/js/data.js', '/assets/js/checker.js',

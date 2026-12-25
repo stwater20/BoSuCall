@@ -22,5 +22,5 @@ test('文字不直接使用圖形用的風險色', () => {
 });
 
 test('格狀版面裡的卡片沒有額外外距', () => {
-  assert.match(css, /:is\(\.grid, \.bento, \.split\) > \.card \+ \.card \{ margin-top: 0; \}/);
+  assert.match(css, /:is\(\.grid, \.bento, \.split, \.kpi-row\) > \.card \+ \.card \{ margin-top: 0; \}/);
 });

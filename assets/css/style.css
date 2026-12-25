@@ -267,7 +267,7 @@ main { display: block; min-height: 60vh; overflow-x: clip; }
 /* ---------- Cards ---------- */
 .card { background: var(--surface); border: 1px solid var(--line); border-radius: var(--r-lg); box-shadow: var(--sh-1); padding: clamp(18px, 2.6vw, 26px); }
 .card + .card { margin-top: 16px; }
-:is(.grid, .bento, .split) > .card + .card { margin-top: 0; } /* 格狀版面用 gap，不能再加外距，否則同列高低不齊 */
+:is(.grid, .bento, .split, .kpi-row) > .card + .card { margin-top: 0; } /* 格狀版面用 gap，不能再加外距，否則同列高低不齊 */
 .card-flat { box-shadow: none; }
 .card-soft { background: var(--surface-2); border-color: transparent; box-shadow: none; }
 .card-head { display: flex; align-items: center; justify-content: space-between; gap: 6px 12px; margin-bottom: 16px; flex-wrap: wrap; }
@@ -960,3 +960,6 @@ details > summary.faint { padding-block: 10px; cursor: pointer; }
   .compare td.us { order: 1; background: none; } .compare td:nth-child(2) { order: 2; } .compare td:nth-child(3) { order: 3; }
   .compare td:nth-child(2)::before { content: "查詢站："; color: var(--text-3); } .compare td:nth-child(3)::before { content: "App："; color: var(--text-3); }
 }
+
+.gov-offline { background: color-mix(in srgb, var(--warn) 9%, var(--surface)); border-color: color-mix(in srgb, var(--warn) 30%, transparent); }
+.gov-offline .i { color: var(--warn-t); } .gov-offline .btn { margin-top: 10px; } .gov-offline .btn .i { color: inherit; margin: 0; }

@@ -1,6 +1,6 @@
 // 無事Call — 單頁應用：hash 路由、外殼互動、PWA
 import { $, $$, icon, esc, fmt, toast, sheet, copyText, animate, nav, canonicalPath, shareUrl, QUERY_ROUTES, SITE } from './ui.js';
-import { loadData, db } from './data.js';
+import { loadData, db, govCount } from './data.js';
 import { store, settings, applySettings } from './store.js';
 import { go, openQR } from './checker.js';
 import { shareCard } from './sharecard.js';
@@ -129,6 +129,7 @@ document.addEventListener('click', async (e) => {
   else if (t.matches('[data-menu-btn]')) { const m = t.closest('[data-menu]'); const open = !m.classList.contains('open'); m.classList.toggle('open', open); t.setAttribute('aria-expanded', open); }
   else if (t.matches('[data-install]')) install();
   else if (t.matches('[data-open-qr]')) openQR();
+  else if (t.matches('[data-recheck]')) location.reload();
   else if (t.matches('[data-speak]')) speak(t);
   else if (t.matches('[data-copy]')) copyText(t.dataset.copy, t.dataset.copyMsg);
   else if (t.matches('[data-share-card]')) {
@@ -167,7 +168,7 @@ if (legacy) history.replaceState(null, '', canonicalPath(legacy));
 else if (shared || location.search) history.replaceState(shared ? null : history.state, '', location.pathname + location.hash);
 
 loadData().then(() => {
-  $('#gov-count').textContent = fmt(db.govMeta?._meta?.count || 0);
+  $('#gov-count').textContent = govCount();
   $('#db-count').textContent = fmt(db.reports?._meta?.count || 0);
   addEventListener('bsc:route', render);
   addEventListener('popstate', () => {

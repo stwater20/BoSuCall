@@ -1,10 +1,9 @@
 import { icon, esc, fmt, enc, gauge, signalList, badge, sectoolsCard, phoneLevel, LEVELS, timeAgo, $ } from '../ui.js';
 import { checkerHTML, bindChecker } from '../checker.js';
 import { analyze } from '../engine.js';
-import { db } from '../data.js';
+import { db, govCount } from '../data.js';
 import { store } from '../store.js';
 import { GUIDE, FAQ, CHANNEL } from '../content.js';
-import { monthlyChart, bindCharts } from './intel.js';
 
 const EXAMPLES = [
   ['+422 123 4567', '不存在的國碼', 'danger'], ['0204-123-456', '付費語音', 'warn'], ['+855 12 345 678', '柬埔寨', 'warn'],
@@ -28,7 +27,7 @@ function phoneMock() {
         <div><div class="cv-brand">${icon('shieldCheck', 'i-sm')}無事Call 判斷</div><div class="cv-label">${esc(s.label)}</div><div class="cv-why">${esc(s.why.slice(0, 34))}</div></div></div>
       <div class="call-actions"><div class="call-btn decline"><span>${icon('phone')}</span>拒絕</div><div class="call-btn accept"><span>${icon('phone')}</span>接聽</div></div>
     </div></div>
-    <div class="float-card fc-1"><span class="ico-tile">${icon('database')}</span><div><b>${fmt(db.govMeta?._meta?.count || 0)} 筆</b><small>警政署涉詐網站</small></div></div>
+    <div class="float-card fc-1"><span class="ico-tile">${icon('database')}</span><div><b>${govCount()} 筆</b><small>警政署涉詐網站</small></div></div>
     <div class="float-card fc-2"><span class="ico-tile t-ink">${icon('eyeOff')}</span><div><b>不讀通訊錄</b><small>分析只在你的手機</small></div></div>
     <div class="float-card fc-3"><span class="ico-tile t-warn">${icon('message')}</span><div><b>3 個可疑字句</b><small>「解除分期」「立即」…</small></div></div>
   </div>`;
@@ -103,7 +102,7 @@ export function home() {
     <div class="hero-copy">
       <span class="pill hide-elder"><span class="dot"></span>免安裝・不讀通訊錄・開源透明</span>
       <h1 class="display">接之前，<span class="br">先問<span class="grad-text">無事Call</span>。</span></h1>
-      <p class="lead">陌生來電、可疑簡訊、釣魚網址、LINE 帳號——貼上就幫你看穿。比對 ${fmt(gm?._meta?.count || 0)} 筆警政署涉詐網站，而且每一分風險都講理由。</p>
+      <p class="lead">陌生來電、可疑簡訊、釣魚網址、LINE 帳號——貼上就幫你看穿。比對 ${govCount()} 筆警政署涉詐網站，而且每一分風險都講理由。</p>
       ${checkerHTML({ autofocus: true })}
       <div class="examples"><span>試試看</span>${EXAMPLES.map(([q, l, lv]) => `<a class="ex lv-${lv}" href="${exHref(q)}"><i></i><b>${esc(q)}</b>${esc(l)}</a>`).join('')}</div>
       ${recent()}
@@ -129,7 +128,7 @@ export function home() {
     <div class="bento">
       <a class="card feature b-wide reveal" href="/n/#%2B4221234567">${miniCalls()}<h3><span class="ico-tile">${icon('phone')}</span>陌生來電</h3><p>依台灣電信編碼規則、國碼與號段分析，沒人回報過的號碼也能判斷。不存在的國碼、付費語音、偽裝成 +886，一眼看穿。</p><span class="more">查號碼 ${icon('arrow', 'i-sm')}</span></a>
       <a class="card feature b-wide reveal" href="/msg">${miniSms()}<h3><span class="ico-tile t-warn">${icon('message')}</span>簡訊／訊息照妖鏡</h3><p>辨識「解除分期」「監管帳戶」「保證獲利」等 19 類話術，直接在原文標出可疑字句，連結與電話自動拆出來檢查。</p><span class="more">貼上簡訊 ${icon('arrow', 'i-sm')}</span></a>
-      <a class="card feature reveal" href="/u/#${enc('https://shopee.tw.refund.top/login')}">${miniUrl()}<h3><span class="ico-tile t-danger">${icon('link')}</span>網址檢查</h3><p>比對 ${fmt(gm?._meta?.count || 0)} 筆警政署停止解析的涉詐網站，加上假冒品牌、短網址、怪網域偵測。</p><span class="more">檢查網址 ${icon('arrow', 'i-sm')}</span></a>
+      <a class="card feature reveal" href="/u/#${enc('https://shopee.tw.refund.top/login')}">${miniUrl()}<h3><span class="ico-tile t-danger">${icon('link')}</span>網址檢查</h3><p>比對 ${govCount()} 筆警政署停止解析的涉詐網站，加上假冒品牌、短網址、怪網域偵測。</p><span class="more">檢查網址 ${icon('arrow', 'i-sm')}</span></a>
       <a class="card feature reveal" href="/line/#${enc('@invest888')}">${miniLine()}<h3><span class="ico-tile t-blue">${icon('chat')}</span>LINE ID</h3><p>投資老師、假客服、假交友帳號有固定的長相。看帳號名稱就能提醒你哪裡不對。</p><span class="more">查 LINE ${icon('arrow', 'i-sm')}</span></a>
       <button class="card feature reveal" data-open-qr>${miniQr()}<h3><span class="ico-tile t-violet">${icon('qr')}</span>QR Code</h3><p>停車單、貼紙上的 QR Code 可能被換掉。先掃描、看清楚網址，再決定要不要開。</p><span class="more">掃描 ${icon('arrow', 'i-sm')}</span></button>
     </div>
@@ -157,15 +156,14 @@ export function home() {
     <div class="row-between reveal" style="margin-bottom:28px;align-items:end">
       <div class="section-head" style="margin:0"><span class="kicker">${icon('chart', 'i-sm')}詐騙情報</span><h2 class="h2">官方資料，每天自動同步。</h2>
         <p class="lead">警政署每個月停止解析上萬個涉詐網站。這些資料原本躺在開放平臺上，現在你貼網址就能比對。</p></div>
-      <a class="btn btn-ghost" href="/intel">進入情報中心 ${icon('arrow', 'i-sm')}</a>
+      <a class="btn btn-ghost" href="/intel">看每月趨勢 ${icon('arrow', 'i-sm')}</a>
     </div>
-    <div class="grid g4 reveal" style="margin-bottom:16px">
-      <div class="card kpi"><span class="kpi-v">${fmt(gm?._meta?.count || 0)}</span><span class="kpi-l">涉詐網站已停止解析</span><span class="kpi-s">警政署刑事警察局</span></div>
-      <div class="card kpi"><span class="kpi-v">${fmt(last?.[1] || 0)}</span><span class="kpi-l">${last ? +last[0].slice(5) + ' 月新增' : '最新月份'}</span><span class="kpi-s">${prev && last ? (last[1] >= prev[1] ? '比上月多 ' : '比上月少 ') + fmt(Math.abs(last[1] - prev[1])) : '—'}</span></div>
-      <div class="card kpi"><span class="kpi-v">${fmt(db.rumors?.items?.length || 0)}</span><span class="kpi-l">165 詐騙闢謠</span><span class="kpi-s">最新官方澄清</span></div>
+    <div class="grid g4 reveal">
+      <div class="card kpi"><span class="kpi-v">${govCount('—')}</span><span class="kpi-l">涉詐網站已停止解析</span><span class="kpi-s">警政署刑事警察局</span></div>
+      <div class="card kpi"><span class="kpi-v">${last ? fmt(last[1]) : '—'}</span><span class="kpi-l">${last ? +last[0].slice(5) + ' 月新增' : '最新月份'}</span><span class="kpi-s">${prev && last ? (last[1] >= prev[1] ? '比上月多 ' : '比上月少 ') + fmt(Math.abs(last[1] - prev[1])) : '—'}</span></div>
+      <div class="card kpi"><span class="kpi-v">${db.rumors?.items?.length || '—'}</span><span class="kpi-l">165 詐騙闢謠</span><span class="kpi-s">最新官方澄清</span></div>
       <div class="card kpi"><span class="kpi-v">${fmt(GUIDE.length)}</span><span class="kpi-l">種詐騙手法圖鑑</span><span class="kpi-s">台詞、破綻、怎麼做</span></div>
     </div>
-    ${months.length ? `<div class="card reveal"><div class="card-head"><h3>${icon('chart')}每月停止解析的涉詐網站數</h3><span class="tiny faint">資料：政府資料開放平臺 #176455</span></div>${monthlyChart(months)}</div>` : ''}
   </div>
 </section>
 
@@ -189,7 +187,7 @@ export function home() {
       <tbody>
         <tr><td>沒人回報過的號碼</td><td>「查無資料」</td><td>顯示未知</td><td class="us">${icon('check', 'i-sm yes')} 依號段、國碼、格式分析</td></tr>
         <tr><td>簡訊、網址、LINE</td><td>無</td><td>部分付費</td><td class="us">${icon('check', 'i-sm yes')} 免費，一個框全查</td></tr>
-        <tr><td>官方涉詐網站比對</td><td>無</td><td>不公開</td><td class="us">${icon('check', 'i-sm yes')} ${fmt(gm?._meta?.count || 0)} 筆，每日同步</td></tr>
+        <tr><td>官方涉詐網站比對</td><td>無</td><td>不公開</td><td class="us">${icon('check', 'i-sm yes')} ${govCount()} 筆，每日同步</td></tr>
         <tr><td>判斷理由</td><td>無</td><td>只有標籤</td><td class="us">${icon('check', 'i-sm yes')} 逐條加減分</td></tr>
         <tr><td>通訊錄</td><td>—</td><td>部分需上傳</td><td class="us">${icon('check', 'i-sm yes')} 永遠不碰</td></tr>
         <tr><td>需要安裝</td><td>不用</td><td>要</td><td class="us">${icon('check', 'i-sm yes')} 不用，可加到主畫面</td></tr>
@@ -225,7 +223,7 @@ export function home() {
     ${sectoolsCard('home', '還想要更多免費資安工具？', 'SecTools.tw：免費線上資安工具、資安教學、防詐演練，免安裝、不用註冊')}
   </div>
 </section>`,
-    mount(root) { bindChecker(root); startMock(root); bindCharts(root); },
+    mount(root) { bindChecker(root); startMock(root); },
   };
 }
 

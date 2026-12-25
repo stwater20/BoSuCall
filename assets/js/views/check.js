@@ -4,7 +4,7 @@ import { analyze, CATEGORIES } from '../engine.js';
 import { parseNumber, sanitize, toKey, UNASSIGNED_CC } from '../numbering.js';
 import { analyzeText, analyzeUrl, analyzeLine, extractUrls, defang, RULE_CATS } from '../scan.js';
 import { hostOfUrl, detect } from '../detect.js';
-import { db, ensureGov, reportsFor } from '../data.js';
+import { db, ensureGov, reportsFor, govCount } from '../data.js';
 import { store, pushHistory } from '../store.js';
 import { guideFor, GUIDE } from '../content.js';
 import { guideCard } from './home.js';
@@ -66,10 +66,12 @@ function verdictBlock({ level, score, label, kicker, title, meta, say, advice, a
 
 /** 一句話結論：先講該怎麼做，再看分數 */
 const SAY = {
-  url: { danger: '不要打開這個網址。', warn: '先不要打開。', caution: '先確認是不是官網。', safe: '沒有發現異常。' },
-  message: { danger: '這是詐騙的機率很高，不要點也不要回。', warn: '先不要點連結、不要回覆。', caution: '先查證，再決定要不要理它。', safe: '沒有發現詐騙話術。' },
+  url: { neutral: '還不能確定，先不要打開。', danger: '不要打開這個網址。', warn: '先不要打開。', caution: '先確認是不是官網。', safe: '沒有發現異常。' },
+  message: { neutral: '還沒檢查完，先不要點連結。', danger: '這是詐騙的機率很高，不要點也不要回。', warn: '先不要點連結、不要回覆。', caution: '先查證，再決定要不要理它。', safe: '沒有發現詐騙話術。' },
   line: { danger: '不要加這個帳號。', warn: '先不要加好友。', caution: '加好友前先查證。', neutral: '從名稱看不出問題。' },
 };
+/** 警政署清單沒載到：明講沒有比對，不能讓人以為安全 */
+const offlineNote = () => `<div class="gov-banner gov-offline">${icon('alert')}<div><b>這次沒有比對到警政署清單</b><div class="small muted">可能是網路不穩。下面只是依網址特徵判斷，請重新檢查一次。</div><button type="button" class="btn btn-ghost btn-sm" data-recheck>${icon('refresh', 'i-sm')}重新檢查</button></div></div>`;
 const callCard = () => `<a class="call-link" href="/call/"><span class="ico-tile t-warn">${icon('phoneIn')}</span><span class="grow"><b>已經接了？看他說了什麼</b><small>勾選他說的話，立刻知道要不要掛</small></span>${icon('right')}</a>`;
 const fixLink = (key) => `<a class="small link-u fix-link" href="/report/#${enc('fix:' + key)}">判斷有誤？申請更正</a>`;
 
@@ -152,10 +154,11 @@ export function number(raw) {
 // ---------- 網址 ----------
 export async function url(raw) {
   const host = hostOfUrl(raw);
-  if (host) await ensureGov([host]);
+  const compared = !host || await ensureGov([host]);
   const r = analyzeUrl(raw);
-  const level = r.gov ? 'danger' : urlLevel(r.score);
-  const label = r.gov ? '警政署公告涉詐網站' : { danger: '極可能是詐騙網站', warn: '高度可疑', caution: '有可疑特徵', safe: '沒有發現明顯異常' }[level];
+  const missed = !compared && !r.gov;
+  const level = r.gov ? 'danger' : missed && urlLevel(r.score) === 'safe' ? 'neutral' : urlLevel(r.score);
+  const label = r.gov ? '警政署公告涉詐網站' : { danger: '極可能是詐騙網站', warn: '高度可疑', caution: '有可疑特徵', safe: '沒有發現明顯異常', neutral: '檢查未完成' }[level];
   const key = 'url:' + (host || '');
   pushHistory({ type: 'url', key: raw, display: host || raw, score: r.score, level });
   const reports = host ? reportsFor(key) : [];
@@ -170,7 +173,7 @@ export async function url(raw) {
     void sub;
   }
   const advice = r.gov ? '這個網域已被<b>內政部警政署刑事警察局依法停止解析</b>，確定是涉詐網站。不要打開、不要輸入任何資料。'
-    : level === 'safe' ? '目前沒有發現明顯異常，但仍建議不要從簡訊、陌生訊息點連結。' : '這個網址有詐騙網站常見的特徵，建議不要打開，改從官方管道確認。';
+    : level === 'neutral' ? '網址本身沒有明顯特徵，但還沒比對過警政署的涉詐清單。' : level === 'safe' ? '目前沒有發現明顯異常，但仍建議不要從簡訊、陌生訊息點連結。' : '這個網址有詐騙網站常見的特徵，建議不要打開，改從官方管道確認。';
   const reasons = r.signals.filter((s) => s.delta > 0).sort((a, b) => b.delta - a.delta).map((s) => s.text);
   return {
     title: `${host || raw} 安全嗎？網址檢查 — 無事Call`,
@@ -179,7 +182,7 @@ export async function url(raw) {
       ${verdictBlock({
         level, score: r.gov ? 100 : r.score, label, kicker: '網址', title: host || raw,
         meta: `<span>${icon('link')}<span class="mono">${esc(defang(raw).slice(0, 60))}</span></span>`,
-        extra: r.gov ? `<div class="gov-banner">${icon('siren')}<div><b>命中警政署「遭停止解析涉詐網站」清單</b><div class="small muted">${esc(r.gov.host)}${r.gov.n ? '・' + esc(r.gov.n) : ''}　資料來源：政府資料開放平臺 #176455</div></div></div>` : '',
+        extra: r.gov ? `<div class="gov-banner">${icon('siren')}<div><b>命中警政署「遭停止解析涉詐網站」清單</b><div class="small muted">${esc(r.gov.host)}${r.gov.n ? '・' + esc(r.gov.n) : ''}　資料來源：政府資料開放平臺 #176455</div></div></div>` : missed ? offlineNote() : '',
         say: SAY.url[level], advice,
         actions: `<a class="btn" href="/report/#${enc('url:' + (host || raw))}">${icon('flag')}回報網址</a>
           <button class="btn btn-ghost" data-copy="${esc(defang(raw))}" data-copy-msg="已複製安全格式（不能直接點開）">${icon('copy')}複製安全格式</button>${shareBtn('url')}`,
@@ -190,7 +193,7 @@ export async function url(raw) {
             <div class="url-anatomy">${anatomy}</div>
             <div class="url-legend"><span>標色的是<b style="color:var(--text)">真正的網域</b>，前面的字都可以亂取</span></div></section>
           <section class="card"><div class="card-head"><h2>${icon('activity')}判斷依據</h2><span class="count">${r.signals.length} 項</span></div>
-            ${r.signals.length ? signalList(r.signals) : empty('shieldCheck', '沒有發現異常特徵', '不在警政署涉詐清單中，也沒有短網址、怪網域、假冒品牌等特徵。')}
+            ${r.signals.length ? signalList(r.signals) : empty('shieldCheck', missed ? '沒有發現網址特徵' : '沒有發現異常特徵', missed ? '沒有短網址、怪網域、假冒品牌等特徵，但還沒比對警政署清單。' : '不在警政署涉詐清單中，也沒有短網址、怪網域、假冒品牌等特徵。')}
             ${host ? fixLink('url:' + host) : ''}</section>
           ${host ? communityCard(key, reports, 'url:' + host) : ''}
         </div>
@@ -250,7 +253,7 @@ export function message() {
       <div class="msg-empty">
         <section class="section-tight" style="padding-bottom:0">
           <div class="card-head" style="margin-bottom:14px"><h2 class="h3">${icon('sparkles')}照妖鏡會檢查這些</h2><span class="tiny faint">${RULE_CATS.length} 類話術＋網址＋電話</span></div>
-          <div class="cat-cloud">${RULE_CATS.map((c) => `<span>${esc(c)}</span>`).join('')}<span class="cc-extra">${icon('link', 'i-sm')}比對 ${fmt(db.govMeta?._meta?.count || 0)} 筆涉詐網站</span><span class="cc-extra">${icon('phone', 'i-sm')}拆出電話分析</span></div>
+          <div class="cat-cloud">${RULE_CATS.map((c) => `<span>${esc(c)}</span>`).join('')}<span class="cc-extra">${icon('link', 'i-sm')}比對 ${govCount()} 筆涉詐網站</span><span class="cc-extra">${icon('phone', 'i-sm')}拆出電話分析</span></div>
         </section>
         <section class="section-tight" style="padding-bottom:0">
           <h2 class="h3" style="margin-bottom:14px">從手機檢查一則簡訊</h2>
@@ -269,8 +272,8 @@ export function message() {
         const text = f.t.value.trim(); if (!text) return;
         sessionStorage.setItem('bsc:msg', text); sessionStorage.setItem('bsc:from', f.from.value.trim());
         const hosts = extractUrls(text).map(hostOfUrl).filter(Boolean);
-        await ensureGov(hosts);
-        renderMsg($('#msg-out', root), text, f.from.value);
+        const compared = await ensureGov(hosts);
+        renderMsg($('#msg-out', root), text, f.from.value, !compared);
       };
       f.addEventListener('submit', (e) => { e.preventDefault(); run(); });
       root.addEventListener('click', async (e) => {
@@ -282,19 +285,20 @@ export function message() {
   };
 }
 
-function renderMsg(out, text, sender) {
+function renderMsg(out, text, sender, notCompared = false) {
   const r = analyzeText(text, sender);
   const gov = r.urls.some((u) => u.gov);
-  const level = gov ? 'danger' : r.level;
+  const missed = notCompared && !gov;
+  const level = gov ? 'danger' : missed && r.level === 'safe' ? 'neutral' : r.level;
   pushHistory({ type: 'message', key: text.slice(0, 40), display: text.slice(0, 18) + (text.length > 18 ? '…' : ''), score: r.score, level });
   const advice = r.score >= 45 ? '也不要加對方的 LINE。若已輸入資料或付款，立刻聯絡銀行並撥 165。' : r.score >= 20 ? '有一些可疑特徵。任何要你點連結、輸入帳密或付款的訊息，都應改從官方管道確認。' : '沒有命中已知詐騙特徵。仍要留意：要你點連結、給資料或轉帳的訊息，都先查證。';
   const spoof = r.sender.some((x) => x.delta >= 20);
   const headline = r.hits.length ? `命中 ${r.hits.length} 種詐騙話術` : spoof ? '寄件號碼和內容對不上' : '沒有命中詐騙話術';
   out.innerHTML = `<div style="margin-top:20px;--gap:16px" class="stack">
     ${verdictBlock({
-      level, score: r.score, label: gov ? '含警政署公告涉詐網站' : r.label, kicker: '訊息分析', title: headline,
+      level, score: r.score, label: gov ? '含警政署公告涉詐網站' : level === 'neutral' ? '檢查未完成' : r.label, kicker: '訊息分析', title: headline,
       meta: `<span>${icon('message')}${text.length} 字</span>${r.urls.length ? `<span>${icon('link')}${r.urls.length} 個網址</span>` : ''}${r.phones.length ? `<span>${icon('phone')}${r.phones.length} 個電話</span>` : ''}`,
-      extra: gov ? `<div class="gov-banner">${icon('siren')}<div><b>訊息中的網址已被警政署停止解析</b><div class="small muted">確定是涉詐網站，請直接刪除這則訊息。</div></div></div>` : '',
+      extra: gov ? `<div class="gov-banner">${icon('siren')}<div><b>訊息中的網址已被警政署停止解析</b><div class="small muted">確定是涉詐網站，請直接刪除這則訊息。</div></div></div>` : missed ? offlineNote() : '',
       say: SAY.message[level], advice, actions: `${shareBtn('message')}<a class="btn btn-ghost" href="/help">${icon('lifebuoy')}已經上當了？</a>`,
     })}
     <div class="split">
