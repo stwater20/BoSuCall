@@ -216,9 +216,9 @@ export function about() {
         </div></section>
       <section class="card"><div class="card-head"><h2>${icon('database')}資料來源</h2></div>
         <div class="links">
-          <a href="https://data.gov.tw/dataset/176455" target="_blank" rel="noopener">${icon('database')}警政署｜165反詐騙諮詢專線_遭停止解析涉詐網站${icon('external')}</a>
-          <a href="https://data.gov.tw/dataset/38262" target="_blank" rel="noopener">${icon('database')}警政署｜165反詐騙諮詢專線－詐騙闢謠專區${icon('external')}</a>
-          <a href="https://github.com/${REPO}" target="_blank" rel="noopener">${icon('code')}原始碼與社群回報審核紀錄（GitHub）${icon('external')}</a>
+          <a href="https://data.gov.tw/dataset/176455" target="_blank" rel="noopener">${icon('database')}警政署｜165反詐騙諮詢專線_遭停止解析涉詐網站</a>
+          <a href="https://data.gov.tw/dataset/38262" target="_blank" rel="noopener">${icon('database')}警政署｜165反詐騙諮詢專線－詐騙闢謠專區</a>
+          <a href="https://github.com/${REPO}" target="_blank" rel="noopener">${icon('code')}原始碼與社群回報審核紀錄（GitHub）</a>
         </div>
         <p class="tiny faint" style="margin:14px 0 0">政府資料依「政府資料開放授權條款－第 1 版」使用。</p></section>
       <section class="card"><div class="card-head"><h2>${icon('info')}免責聲明</h2></div>

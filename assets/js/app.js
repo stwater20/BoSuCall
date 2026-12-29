@@ -82,7 +82,7 @@ function mobileMenu() {
     ['/cc', 'globe', '國碼查詢', '+855、+63 是哪裡'], ['/numbers', 'hash', '號碼總覽', '165、070、0800 是什麼'], ['/batch', 'list', '批次查詢', '一次檢查很多號碼'], ['/quiz', 'star', '防詐小測驗', '兩分鐘測防詐力'], ['/report', 'flag', '回報', '號碼、網址、LINE ID'], ['/howto', 'smartphone', '手機使用教學', '加到主畫面、從簡訊分享'],
     ['/my', 'user', '我的', '紀錄、封鎖名單、設定'], ['/about', 'lock', '隱私與評分方法', '我們的承諾']];
   const s = sheet(`<nav class="mobile-nav">${items.map(([h, i, t, d]) => `<a href="${h}">${icon(i)}<span>${t}<small>${d}</small></span></a>`).join('')}
-    <a href="https://sectools.tw/tools?utm_source=bosucall&utm_medium=referral&utm_campaign=mobile_menu" target="_blank" rel="noopener">${icon('grid')}<span>更多資安工具 ↗<small>sectools.tw</small></span></a>
+    <a href="https://sectools.tw/tools?utm_source=bosucall&utm_medium=referral&utm_campaign=mobile_menu" target="_blank" rel="noopener">${icon('grid')}<span>更多資安工具<small>sectools.tw</small></span></a>
     <a href="https://sectools.tw/support" target="_blank" rel="noopener">${icon('coffee')}<span>小額贊助<small>支持無事Call 持續免費</small></span></a></nav>`, { title: '無事Call' });
   s.el.addEventListener('click', (e) => { if (e.target.closest('a')) s.close(); });
 }

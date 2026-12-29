@@ -101,7 +101,7 @@ export function sectoolsCard(campaign, title, text) {
   return `<a class="st-card" href="${st(campaign)}" target="_blank" rel="noopener">
     <span class="ico-tile t-ink">${icon('grid')}</span>
     <span class="grow"><b>${esc(title)}</b><small>${esc(text)}</small></span>
-    <span class="go">sectools.tw ${icon('external', 'i-sm')}</span></a>`;
+    <span class="go">sectools.tw</span></a>`;
 }
 
 export function crumbs(items) {

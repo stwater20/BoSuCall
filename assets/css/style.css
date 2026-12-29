@@ -568,7 +568,7 @@ button.feature:hover { transform: translateY(-2px); box-shadow: var(--sh-2); bor
 .links { display: grid; gap: 8px; }
 .links a, .links button { display: flex; align-items: center; gap: 12px; padding: 12px 14px; border-radius: var(--r); background: var(--surface-2); border: 1px solid transparent; font-size: .93rem; font-weight: 560; width: 100%; text-align: left; cursor: pointer; transition: border-color .15s, background-color .15s; }
 .links a:hover, .links button:hover { border-color: var(--line-2); background: var(--surface); }
-.links .i:last-child { margin-left: auto; color: var(--text-3); width: 16px; height: 16px; }
+.links .grow + .i:last-child { margin-left: auto; color: var(--text-3); width: 16px; height: 16px; }
 
 /* Bars (社群回報) */
 .bars { display: grid; gap: 10px; }

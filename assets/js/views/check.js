@@ -135,8 +135,8 @@ export function number(raw) {
           <section class="card"><div class="card-head"><h2>${icon('shieldCheck')}建議你這樣做</h2></div>${todoList(TODO.phone[v.level])}</section>
           <section class="card"><div class="card-head"><h2>${icon('search')}自己再查證</h2></div>
             <div class="links">
-              <a target="_blank" rel="noopener" href="https://www.google.com/search?q=${googleQ}">${icon('search')}Google 多種格式一次搜${icon('external')}</a>
-              <a target="_blank" rel="noopener" href="https://165dashboard.tw/">${icon('chart')}165 打詐儀錶板${icon('external')}</a>
+              <a target="_blank" rel="noopener" href="https://www.google.com/search?q=${googleQ}">${icon('search')}Google 多種格式一次搜</a>
+              <a target="_blank" rel="noopener" href="https://165dashboard.tw/">${icon('chart')}165 打詐儀錶板</a>
               ${ccLink ? `<a href="${ccLink}">${icon('globe')}+${esc(p.cc)} 是哪裡？國碼風險說明${icon('right')}</a>` : ''}
               <a href="tel:165">${icon('phone')}撥打 165 反詐騙專線${icon('right')}</a>
             </div></section>
@@ -201,9 +201,9 @@ export async function url(raw) {
           <section class="card"><div class="card-head"><h2>${icon('shieldCheck')}建議你這樣做</h2></div>${todoList(TODO.url[level === 'neutral' ? 'caution' : level])}</section>
           ${host ? `<section class="card"><div class="card-head"><h2>${icon('search')}其他查證管道</h2></div>
             <div class="links">
-              <a target="_blank" rel="noopener" href="https://transparencyreport.google.com/safe-browsing/search?url=${enc(host)}">${icon('shield')}Google 安全瀏覽${icon('external')}</a>
-              <a target="_blank" rel="noopener" href="https://www.virustotal.com/gui/domain/${enc(host)}">${icon('scan')}VirusTotal${icon('external')}</a>
-              <a target="_blank" rel="noopener" href="https://lookup.icann.org/en/lookup?name=${enc(splitHost(host).reg)}">${icon('globe')}網域註冊資料（ICANN）${icon('external')}</a>
+              <a target="_blank" rel="noopener" href="https://transparencyreport.google.com/safe-browsing/search?url=${enc(host)}">${icon('shield')}Google 安全瀏覽</a>
+              <a target="_blank" rel="noopener" href="https://www.virustotal.com/gui/domain/${enc(host)}">${icon('scan')}VirusTotal</a>
+              <a target="_blank" rel="noopener" href="https://lookup.icann.org/en/lookup?name=${enc(splitHost(host).reg)}">${icon('globe')}網域註冊資料（ICANN）</a>
             </div></section>` : ''}
           ${guideCard(GUIDE.find((x) => x.id === 'phishing'))}
           ${sectoolsCard('url_' + level, '想深入檢查這個網址？', 'SecTools.tw 有更多免費資安工具與資安教學')}
@@ -340,7 +340,7 @@ export function line(raw) {
       ${verdictBlock({
         level, score, label, kicker: 'LINE ID', title: r.id,
         meta: `<span>${icon('chat')}${r.id.startsWith('@') ? '官方帳號格式' : '個人帳號格式'}</span>`, say: SAY.line[level], advice,
-        actions: `<a class="btn" href="/report/#${enc('line:' + r.id)}">${icon('flag')}回報帳號</a><a class="btn btn-ghost" target="_blank" rel="noopener" href="https://165dashboard.tw/">${icon('external')}到 165 查詢</a>${shareBtn('line')}`,
+        actions: `<a class="btn" href="/report/#${enc('line:' + r.id)}">${icon('flag')}回報帳號</a><a class="btn btn-ghost" target="_blank" rel="noopener" href="https://165dashboard.tw/">到 165 查詢</a>${shareBtn('line')}`,
       })}
       <div class="split" style="margin-top:20px">
         <div class="stack" style="--gap:16px">
